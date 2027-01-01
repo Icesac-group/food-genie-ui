@@ -1,15 +1,44 @@
 "use client";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { getAuthState, AuthState } from "@/lib/auth-state";
+import { logout } from "@/lib/api/auth";
+import { getProfile } from "@/lib/api/users";
 import { images } from "@/public/images/images";
 import { Menu, X } from "lucide-react";
 
 const Header = () => {
   const { logo } = images();
   const pathname = usePathname();
+  const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [auth, setAuth] = useState<AuthState | null>(null);
+  const [displayName, setDisplayName] = useState("");
+
+  useEffect(() => {
+    const sync = () => {
+      const state = getAuthState();
+      setAuth(state);
+      if (state) {
+        setDisplayName(state.email.split("@")[0]);
+        getProfile().then((u: any) => { if (u?.name) setDisplayName(u.name); }).catch(() => {});
+      } else setDisplayName("");
+    };
+    sync();
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
+  }, [pathname]);
+
+  const handleLogout = () => {
+    logout();
+    setAuth(null);
+    setDisplayName("");
+    setMobileMenuOpen(false);
+    router.push("/home");
+    router.refresh();
+  };
 
   const navItems = [
     { name: "Home", href: "/home" },
@@ -58,18 +87,23 @@ const Header = () => {
 
           {/* Auth Buttons */}
           <div className="hidden sm:flex items-center gap-4">
-            <Link
-              href="/login"
-              className="text-sm font-campton font-medium text-[#222021] hover:text-[#FF7C36] transition-colors"
-            >
-              Log In
-            </Link>
-            <Link
-              href="/signup"
-              className="text-sm font-campton font-medium bg-[#FF7C36] hover:bg-[#FF6B1F] text-white px-5 py-2.5 rounded-lg transition-colors shadow-sm cursor-pointer active:scale-95"
-            >
-              Sign Up
-            </Link>
+            {auth ? (
+              <>
+                {auth.role === "admin" && (
+                  <Link href="/admin/settings" className="text-sm font-campton font-medium text-[#222021] hover:text-[#FF7C36] transition-colors">Admin</Link>
+                )}
+                <span className="flex items-center gap-2 text-sm font-campton font-medium text-[#222021]">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FF7C36] text-white text-xs font-bold uppercase">{displayName.charAt(0) || "?"}</span>
+                  {displayName}
+                </span>
+                <button onClick={handleLogout} className="text-sm font-campton font-medium bg-[#FF7C36] hover:bg-[#FF6B1F] text-white px-5 py-2.5 rounded-lg transition-colors shadow-sm cursor-pointer active:scale-95">Log Out</button>
+              </>
+            ) : (
+              <>
+                <Link href="/login" className="text-sm font-campton font-medium text-[#222021] hover:text-[#FF7C36] transition-colors">Log In</Link>
+                <Link href="/signup" className="text-sm font-campton font-medium bg-[#FF7C36] hover:bg-[#FF6B1F] text-white px-5 py-2.5 rounded-lg transition-colors shadow-sm cursor-pointer active:scale-95">Sign Up</Link>
+              </>
+            )}
           </div>
 
           {/* Mobile Menu Button */}
@@ -109,20 +143,20 @@ const Header = () => {
                 </Link>
               ))}
               <div className="border-t border-gray-100 mt-2 pt-2 px-6 flex flex-col gap-3 pb-4">
-                <Link
-                  href="/login"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="block text-center py-2.5 text-base font-medium font-campton text-[#222021] hover:text-[#FF7C36] transition-colors"
-                >
-                  Log In
-                </Link>
-                <Link
-                  href="/signup"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="block text-center py-3 text-base font-medium font-campton bg-[#FF7C36] hover:bg-[#FF6B1F] text-white rounded-lg transition-colors cursor-pointer active:scale-95"
-                >
-                  Sign Up
-                </Link>
+                {auth ? (
+                  <>
+                    <span className="block text-center py-1 text-base font-medium font-campton text-[#222021]">{displayName}</span>
+                    {auth.role === "admin" && (
+                      <Link href="/admin/settings" onClick={() => setMobileMenuOpen(false)} className="block text-center py-2.5 text-base font-medium font-campton text-[#222021] hover:text-[#FF7C36]">Admin</Link>
+                    )}
+                    <button onClick={handleLogout} className="block w-full text-center py-3 text-base font-medium font-campton bg-[#FF7C36] hover:bg-[#FF6B1F] text-white rounded-lg transition-colors cursor-pointer active:scale-95">Log Out</button>
+                  </>
+                ) : (
+                  <>
+                    <Link href="/login" onClick={() => setMobileMenuOpen(false)} className="block text-center py-2.5 text-base font-medium font-campton text-[#222021] hover:text-[#FF7C36] transition-colors">Log In</Link>
+                    <Link href="/signup" onClick={() => setMobileMenuOpen(false)} className="block text-center py-3 text-base font-medium font-campton bg-[#FF7C36] hover:bg-[#FF6B1F] text-white rounded-lg transition-colors cursor-pointer active:scale-95">Sign Up</Link>
+                  </>
+                )}
               </div>
             </div>
           </nav>
