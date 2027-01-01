@@ -86,11 +86,7 @@ interface SubscriptionData {
   agreedToTerms: boolean;
 
   // Step 4: Payment
-  paymentMethod: "card" | null;
-  cardNumber: string;
-  expiryDate: string;
-  cvv: string;
-  cardholderName: string;
+  paymentMethod: "card" | null; // card details live in Square's form/vault only
 }
 
 interface SubscriptionStore extends SubscriptionData {
@@ -122,12 +118,6 @@ interface SubscriptionStore extends SubscriptionData {
     agreedToTerms: boolean;
   }) => void;
   setDeliveryAddress: (address: string) => void;
-  setPaymentData: (data: {
-    cardNumber: string;
-    expiryDate: string;
-    cvv: string;
-    cardholderName: string;
-  }) => void;
   goToStep: (step: number) => void;
   nextStep: () => void;
   previousStep: () => void;
@@ -151,10 +141,6 @@ export const useSubscriptionStore = create<SubscriptionStore>()(
       agreedToTerms: false,
       deliveryAddress: "",
       paymentMethod: null,
-      cardNumber: "",
-      expiryDate: "",
-      cvv: "",
-      cardholderName: "",
 
       setSelectedWeek: (week) => set({ selectedWeek: week, selectedMeals: [] }),
       setOrderType: (type) => set({ orderType: type }),
@@ -226,7 +212,6 @@ export const useSubscriptionStore = create<SubscriptionStore>()(
 
       setRegistrationData: (data) => set(data),
       setDeliveryAddress: (address) => set({ deliveryAddress: address }),
-      setPaymentData: (data) => set({ ...data, paymentMethod: "card" }),
       goToStep: (step) => set({ currentStep: step }),
 
       nextStep: () => {
@@ -256,12 +241,17 @@ export const useSubscriptionStore = create<SubscriptionStore>()(
           agreedToTerms: false,
           deliveryAddress: "",
           paymentMethod: null,
-          cardNumber: "",
-          expiryDate: "",
-          cvv: "",
-          cardholderName: "",
+
         }),
     }),
-    { name: "subscription-storage" }
+    {
+      name: "subscription-storage",
+      // Never persist credentials or card details to localStorage.
+      partialize: (state) => ({
+        ...state,
+        password: "",
+
+      }),
+    }
   )
 );

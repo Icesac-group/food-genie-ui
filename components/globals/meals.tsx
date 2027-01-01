@@ -7,7 +7,7 @@ import { useDeliveryStore } from "@/store/deliveryStore";
 import OrderSummary from "@/components/PageLayout/OrderSummary/OrderSummary";
 import SearchFilter from "./SearchFilter";
 import Pagination from "./Pagination";
-import { getMeals, Meal } from "@/lib/data/mealsData";
+import { getMeals, getWeeklyMenuMeals, Meal } from "@/lib/data/mealsData";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -21,7 +21,7 @@ import { toast } from "sonner";
 
 const ITEMS_PER_PAGE = 8;
 
-const Meals = () => {
+const Meals = ({ source = "all" }: { source?: "all" | "weekly" }) => {
   const { FoodMenu } = images();
 
   const addToCart = useMealsStore((state) => state.addToCart);
@@ -34,6 +34,7 @@ const Meals = () => {
 
   const [foods, setFoods] = useState<Meal[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   // Modal state
   const [selectedMeal, setSelectedMeal] = useState<Meal | null>(null);
@@ -45,16 +46,18 @@ const Meals = () => {
     async function fetchFoods() {
       setLoading(true);
       try {
-        const data = await getMeals();
+        const data = source === "weekly" ? await getWeeklyMenuMeals() : await getMeals();
         setFoods(data);
+        setLoadError(null);
       } catch (err) {
         console.error("Failed to fetch meals:", err);
+        setLoadError(source === "weekly" ? "No active weekly menu yet, or the kitchen API is unreachable." : "Could not load meals from the kitchen API.");
       } finally {
         setLoading(false);
       }
     }
     fetchFoods();
-  }, []);
+  }, [source]);
 
   // Filter meals from the API data (foods), not from the store
   const filteredMeals = useMemo(() => {
@@ -135,6 +138,10 @@ const Meals = () => {
             <p className="font-campton text-[#9B9B9B] text-lg">
               Loading meals...
             </p>
+          </div>
+        ) : loadError ? (
+          <div className="text-center py-16">
+            <p className="font-campton text-[#9B9B9B] text-lg">{loadError}</p>
           </div>
         ) : paginatedMeals.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6 mb-8">

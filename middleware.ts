@@ -12,6 +12,7 @@ const publicRoutes = [
   "/meals",
   "/meals/*",
   "/subscribe",
+  "/order-confirmation",
   "/admin/settings",
 ];
 
@@ -45,8 +46,8 @@ export function middleware(request: NextRequest) {
   const isProtectedRoute = !isPublicRoute;
 
   try {
-    if ((isPublicRoute || pathname === "/") && isAuthenticated) {
-      return NextResponse.redirect(new URL("/dashboard", request.url));
+    if ((pathname === "/login" || pathname === "/signup") && isAuthenticated) {
+      return NextResponse.redirect(new URL("/meals", request.url));
     }
     if ((isProtectedRoute || pathname === "/") && !isAuthenticated) {
       return NextResponse.redirect(new URL("/home", request.url));

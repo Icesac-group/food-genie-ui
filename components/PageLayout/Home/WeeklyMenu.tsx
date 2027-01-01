@@ -1,5 +1,6 @@
 "use client";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { getWeeklyMenuMeals } from "@/lib/data/mealsData";
 import Image from "next/image";
 import { images } from "@/public/images/images";
 import { Button } from "@/components/ui/button";
@@ -13,20 +14,20 @@ const WeeklyMenu = () => {
   // Replace with your actual images
   const { FoodMenu } = images();
 
-  const menuItems = [
-    {
-      title: "Jollof Rice with Grilled Chicken",
-      image: FoodMenu,
-    },
-    {
-      title: "Egusi Soup with Pounded Yam",
-      image: FoodMenu,
-    },
-    {
-      title: "Afang Soup with Fufu",
-      image: FoodMenu,
-    },
-  ];
+  // Titles come from GET /weekly-menu/current; static titles are only a
+  // pre-load placeholder until the API responds.
+  const [menuItems, setMenuItems] = useState([
+    { title: "Jollof Rice with Grilled Chicken", image: FoodMenu },
+    { title: "Egusi Soup with Pounded Yam", image: FoodMenu },
+    { title: "Afang Soup with Fufu", image: FoodMenu },
+  ]);
+  useEffect(() => {
+    getWeeklyMenuMeals()
+      .then((meals) => {
+        if (meals.length) setMenuItems(meals.slice(0, 5).map((m) => ({ title: m.name, image: FoodMenu })));
+      })
+      .catch(() => {});
+  }, []);
 
   const nextSlide = () => {
     setCurrentSlide((prev) => (prev + 1) % menuItems.length);

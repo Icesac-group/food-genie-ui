@@ -8,7 +8,9 @@ import { ArrowLeft, Eye, EyeOff } from "lucide-react";
 import { useSubscriptionStore } from "@/store/subscriptionStore";
 import { toast } from "sonner";
 import Link from "next/link";
-import { PhoneInput } from "@/components/ui/phone-input";
+import { PhoneInput, isValidCanadianPhone, toCanadianE164 } from "@/components/ui/phone-input";
+import { login, register } from "@/lib/api/auth";
+import { getAccessToken } from "@/lib/api/http";
 
 const RegisterStep = () => {
   const previousStep = useSubscriptionStore((state) => state.previousStep);
@@ -27,6 +29,8 @@ const RegisterStep = () => {
     agreedToTerms: false,
   });
 
+  const [mode, setMode] = useState<"signup" | "login">("signup");
+  const [submitting, setSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -62,25 +66,21 @@ const RegisterStep = () => {
       newErrors.email = "Please enter a valid email address";
     }
 
-    // Phone validation
-    if (!formData.phoneNumber) {
-      newErrors.phoneNumber = "Please enter a valid phone number";
+    // Phone validation (Canada +1, issue #10)
+    if (mode === "signup" && !isValidCanadianPhone(formData.phoneNumber)) {
+      newErrors.phoneNumber = "Please enter a valid Canadian phone number";
     }
 
-    // Password validation
+    // Password validation (strength rules only for new accounts)
     if (!formData.password) {
       newErrors.password = "Password is required";
-    } else if (!Object.values(passwordRequirements).every(Boolean)) {
+    } else if (mode === "signup" && !Object.values(passwordRequirements).every(Boolean)) {
       newErrors.password = "Password does not meet all requirements";
     }
-
-    // Confirm password validation
-    if (formData.password !== formData.confirmPassword) {
+    if (mode === "signup" && formData.password !== formData.confirmPassword) {
       newErrors.confirmPassword = "Passwords do not match";
     }
-
-    // Terms validation
-    if (!formData.agreedToTerms) {
+    if (mode === "signup" && !formData.agreedToTerms) {
       newErrors.terms = "You must agree to the terms";
     }
 
@@ -88,18 +88,36 @@ const RegisterStep = () => {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleContinue = () => {
-    if (validateForm()) {
+  const handleContinue = async () => {
+    if (!validateForm()) { toast.error("Please fix the errors in the form"); return; }
+    setSubmitting(true);
+    try {
+      // Meal selections live in the subscription store and are untouched by
+      // authentication, so they survive login/signup (issue #9).
+      if (mode === "login") {
+        await login({ email: formData.email, password: formData.password });
+        toast.success("Welcome back!");
+      } else if (!getAccessToken()) {
+        await register({
+          name: formData.email.split("@")[0],
+          email: formData.email,
+          password: formData.password,
+          phone: toCanadianE164(formData.phoneNumber),
+        });
+        toast.success("Account created!");
+      }
       setRegistrationData({
         email: formData.email,
         phoneNumber: formData.phoneNumber,
-        password: formData.password,
+        password: "",
         agreedToTerms: formData.agreedToTerms,
       });
       nextStep();
-    } else {
-      toast.error("Please fix the errors in the form");
-    }
+    } catch {
+      toast.error(mode === "login"
+        ? "Login failed. Check your email and password."
+        : "Could not create your account. That email may already be registered — try logging in.");
+    } finally { setSubmitting(false); }
   };
 
   const handleGoogleSignIn = () => {
@@ -124,11 +142,21 @@ const RegisterStep = () => {
           Almost there!
         </p>
         <h1 className="font-recoleta text-[#222021] text-3xl md:text-4xl mb-3">
-          Create Your Account
+          {mode === "login" ? "Welcome Back" : "Create Your Account"}
         </h1>
         <p className="font-campton text-[#868686] text-sm">
-          Save your details so checkout is fast every week
+          {mode === "login" ? "Log in to continue with your selected meals" : "Save your details so checkout is fast every week"}
         </p>
+      </div>
+
+      {/* Sign up / Log in toggle (issue #9) */}
+      <div className="grid grid-cols-2 gap-2 mb-6 bg-[#F5F5F5] rounded-lg p-1">
+        {(["signup", "login"] as const).map((m) => (
+          <button key={m} type="button" onClick={() => { setMode(m); setErrors({}); }}
+            className={`font-campton text-sm py-2.5 rounded-md transition-colors ${mode === m ? "bg-white text-[#222021] font-semibold shadow-sm" : "text-[#868686]"}`}>
+            {m === "signup" ? "Sign Up" : "Log In"}
+          </button>
+        ))}
       </div>
 
       {/* Google Sign In */}
@@ -191,8 +219,8 @@ const RegisterStep = () => {
           )}
         </div>
 
-        {/* Phone Number */}
-        <div>
+        {/* Phone Number (signup only) */}
+        {mode === "signup" && (<div>
           <Label className="font-campton text-[#222021] text-sm mb-2 block">
             Phone Number*
           </Label>
@@ -206,7 +234,7 @@ const RegisterStep = () => {
               {errors.phoneNumber}
             </p>
           )}
-        </div>
+        </div>)}
 
         {/* Password */}
         <div>
@@ -287,8 +315,8 @@ const RegisterStep = () => {
           )}
         </div>
 
-        {/* Confirm Password */}
-        <div>
+        {/* Confirm Password (signup only) */}
+        {mode === "signup" && (<div>
           <Label className="font-campton text-[#222021] text-sm mb-2 block">
             Confirm Password*
           </Label>
@@ -321,10 +349,10 @@ const RegisterStep = () => {
               {errors.confirmPassword}
             </p>
           )}
-        </div>
+        </div>)}
 
-        {/* Terms Checkbox */}
-        <div className="flex items-start gap-2">
+        {/* Terms Checkbox (signup only) */}
+        {mode === "signup" && (<><div className="flex items-start gap-2">
           <Checkbox
             id="terms"
             checked={formData.agreedToTerms}
@@ -355,13 +383,15 @@ const RegisterStep = () => {
             {errors.terms}
           </p>
         )}
+        </>)}
 
         {/* Submit Button */}
         <Button
+          disabled={submitting}
           onClick={handleContinue}
           className="w-full bg-[#FF7C36] hover:bg-[#FF6B1F] text-white font-campton py-6 text-base mt-6"
         >
-          Create Account
+          {submitting ? "Please wait..." : mode === "login" ? "Log In & Continue" : "Create Account"}
         </Button>
       </div>
     </div>

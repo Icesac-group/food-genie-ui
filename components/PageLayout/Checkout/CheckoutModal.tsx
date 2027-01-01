@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   Dialog,
   DialogContent,
@@ -15,9 +15,11 @@ import { X, Pencil, Trash2 } from "lucide-react";
 import { useMealsStore } from "@/store/mealsStore";
 import { useDeliveryStore } from "@/store/deliveryStore";
 import { usePaymentStore } from "@/store/paymentStore";
-import CardModal from "./CardModal";
+import SquarePaymentSection, { SquarePaymentHandle, squareConfigured } from "@/components/payments/SquarePaymentSection";
 import { toast } from "sonner";
-import { PhoneInput } from "@/components/ui/phone-input";
+import { PhoneInput, isValidCanadianPhone } from "@/components/ui/phone-input";
+import { placeOrder } from "@/lib/checkout";
+import { useRouter } from "next/navigation";
 
 interface CheckoutModalProps {
   open: boolean;
@@ -25,8 +27,10 @@ interface CheckoutModalProps {
 }
 
 const CheckoutModal = ({ open, onOpenChange }: CheckoutModalProps) => {
+  const router = useRouter();
+  const [placing, setPlacing] = useState(false);
   const [mounted, setMounted] = useState(false);
-  const [cardModalOpen, setCardModalOpen] = useState(false);
+  const squareRef = useRef<SquarePaymentHandle>(null);
   const [editingItemId, setEditingItemId] = useState<string | null>(null);
   const [editedPreferences, setEditedPreferences] = useState("");
 
@@ -53,7 +57,6 @@ const CheckoutModal = ({ open, onOpenChange }: CheckoutModalProps) => {
     setPaymentMethod,
     setNeedsCutlery,
     setPhoneNumber,
-    getDefaultCard,
   } = usePaymentStore();
 
   useEffect(() => {
@@ -61,7 +64,6 @@ const CheckoutModal = ({ open, onOpenChange }: CheckoutModalProps) => {
   }, []);
 
   const selectedAddress = mounted ? getSelectedAddress() : null;
-  const defaultCard = mounted ? getDefaultCard() : null;
 
   const subtotal = getCartSubtotal() / 100;
   const deliveryFee = getDeliveryFee() / 100;
@@ -80,9 +82,6 @@ const CheckoutModal = ({ open, onOpenChange }: CheckoutModalProps) => {
 
   const handlePaymentMethodChange = (value: string) => {
     setPaymentMethod(value as "cash" | "card");
-    if (value === "card" && !defaultCard) {
-      setCardModalOpen(true);
-    }
   };
 
   const handleEditPreferences = (
@@ -107,28 +106,32 @@ const CheckoutModal = ({ open, onOpenChange }: CheckoutModalProps) => {
     toast.success("Preferences removed");
   };
 
-  const handlePlaceOrder = () => {
-    if (!phoneNumber) {
-      toast.error("Please enter your phone number");
-      return;
-    }
-    if (selectedPaymentMethod === "card" && !defaultCard) {
-      toast.error("Please add a payment card");
-      setCardModalOpen(true);
+  const handlePlaceOrder = async () => {
+    if (!isValidCanadianPhone(phoneNumber)) {
+      toast.error("Please enter a valid Canadian phone number");
       return;
     }
 
-    console.log("Order placed:", {
-      cart,
-      address: selectedAddress,
-      paymentMethod: selectedPaymentMethod,
-      needsCutlery,
-      phoneNumber,
-      total,
-    });
-
-    toast.success("Order placed successfully!");
-    onOpenChange(false);
+    setPlacing(true);
+    try {
+      const payment = selectedPaymentMethod === "card"
+        ? await squareRef.current!.getPaymentChoice()
+        : undefined;
+      await placeOrder({
+        items: cart.map((i) => ({ mealId: i.meal._id, name: i.meal.name, quantity: i.quantity })),
+        fulfillmentMethod: "delivery",
+        deliveryAddress: selectedAddress ? JSON.stringify(selectedAddress) : undefined,
+        notes: `Payment: ${selectedPaymentMethod}${needsCutlery ? ", needs cutlery" : ""}`,
+        totalCents: getCartTotal(),
+        payment,
+      });
+      toast.success("Order placed successfully!");
+      onOpenChange(false);
+      router.push("/order-confirmation");
+    } catch (e: any) {
+      // Stay in checkout on failure; order is not marked complete (#11).
+      toast.error(e?.message || "Order failed. Please try again.");
+    } finally { setPlacing(false); }
   };
 
   return (
@@ -337,22 +340,9 @@ const CheckoutModal = ({ open, onOpenChange }: CheckoutModalProps) => {
                 </div>
               </RadioGroup>
 
-              {selectedPaymentMethod === "card" && defaultCard && (
-                <div className="mt-3 p-3 bg-[#F5F5F5] rounded-lg flex items-center justify-between">
-                  <div>
-                    <p className="font-campton text-[#222021] text-sm font-medium">
-                      •••• •••• •••• {defaultCard.cardNumber.slice(-4)}
-                    </p>
-                    <p className="font-campton text-[#868686] text-xs">
-                      {defaultCard.nameOnCard}
-                    </p>
-                  </div>
-                  <button
-                    onClick={() => setCardModalOpen(true)}
-                    className="text-[#FF7C36] hover:text-[#FF6B1F] active:text-[#FF5500] text-sm font-campton underline transition-colors cursor-pointer active:scale-95"
-                  >
-                    Change
-                  </button>
+              {selectedPaymentMethod === "card" && (
+                <div className="mt-4">
+                  <SquarePaymentSection ref={squareRef} idPrefix="checkout" />
                 </div>
               )}
             </div>
@@ -398,7 +388,7 @@ const CheckoutModal = ({ open, onOpenChange }: CheckoutModalProps) => {
 
             {/* Place Order Button */}
             <Button
-              onClick={handlePlaceOrder}
+              disabled={placing} onClick={handlePlaceOrder}
               className="w-full bg-[#FF7C36] hover:bg-[#FF6B1F] active:bg-[#FF5500] text-white font-campton py-6 text-base rounded-md"
               size="sm"
             >
@@ -408,8 +398,6 @@ const CheckoutModal = ({ open, onOpenChange }: CheckoutModalProps) => {
         </DialogContent>
       </Dialog>
 
-      {/* Card Modal */}
-      <CardModal open={cardModalOpen} onOpenChange={setCardModalOpen} />
     </>
   );
 };

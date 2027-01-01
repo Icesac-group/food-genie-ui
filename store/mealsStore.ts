@@ -1,6 +1,8 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { Meal } from "@/lib/data/mealsData";
+import { addToCart as addToCartApi, clearCart as clearCartApi } from "@/lib/api/cart";
+import { getAccessToken } from "@/lib/api/http";
 
 export type FulfillmentMethod = "delivery" | "pickup";
 
@@ -35,6 +37,11 @@ export const useMealsStore = create<MealsStore>()(
       setFulfillmentMethod: (method) => set({ fulfillmentMethod: method }),
 
       addToCart: (meal: any, quantity, preferences) => {
+        // Mirror to the backend cart when signed in (POST /cart); guests keep
+        // the local cart only. Preferences have no backend field yet.
+        if (getAccessToken() && meal?._id) {
+          addToCartApi(meal._id, quantity).catch((e) => console.error("Backend cart sync failed:", e));
+        }
         set((state) => {
           // Add new item with preferences
           const newItem: CartItem = {
@@ -79,6 +86,7 @@ export const useMealsStore = create<MealsStore>()(
       },
 
       clearCart: () => {
+        if (getAccessToken()) clearCartApi().catch(() => {});
         set({ cart: [] });
       },
 
@@ -91,8 +99,10 @@ export const useMealsStore = create<MealsStore>()(
       },
 
       getDeliveryFee: () => {
+        // Mirrors the server rule in OrdersService: pickup free,
+        // delivery $3.99, free at 5+ meals.
         if (get().fulfillmentMethod === "pickup") return 0;
-        return 399; // $3.99 in cents
+        return get().getCartItemsCount() >= 5 ? 0 : 399;
       },
 
       getCartTotal: () => {
