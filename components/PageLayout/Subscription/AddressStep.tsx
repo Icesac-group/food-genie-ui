@@ -14,6 +14,7 @@ import { ArrowLeft, Truck, Store, CheckCircle, Trash2, MapPin, Clock } from "luc
 import { useSubscriptionStore } from "@/store/subscriptionStore";
 import { useDeliveryConfigStore } from "@/store/deliveryConfigStore";
 import { toast } from "sonner";
+import { getAccessToken } from "@/lib/api/http";
 import DropoffOptionsModal from "@/components/PageLayout/WeeklyMenu/Modal/DropoffOptionsModal";
 import { DropoffOption } from "@/store/deliveryStore";
 
@@ -21,6 +22,9 @@ type ApartmentType = "house" | "apartment" | "office" | "hotel" | "other" | "";
 
 const AddressStep = () => {
   const previousStep = useSubscriptionStore((s) => s.previousStep);
+  const goToStep = useSubscriptionStore((s) => s.goToStep);
+  // Signed-in users skipped Register, so Back returns to Meals, not Register.
+  const handleBack = () => (getAccessToken() ? goToStep(1) : previousStep());
   const nextStep = useSubscriptionStore((s) => s.nextStep);
   const setDeliveryAddress = useSubscriptionStore((s) => s.setDeliveryAddress);
   const fulfillmentMethod = useSubscriptionStore((s) => s.fulfillmentMethod);
@@ -120,7 +124,7 @@ const AddressStep = () => {
     <>
       <div className="p-6 md:p-12 max-w-2xl mx-auto">
         {/* Back */}
-        <button onClick={previousStep} className="flex items-center gap-2 text-[#868686] hover:text-[#FF7C36] active:text-[#FF6B1F] transition-colors mb-6 min-h-[44px]">
+        <button onClick={handleBack} className="flex items-center gap-2 text-[#868686] hover:text-[#FF7C36] active:text-[#FF6B1F] transition-colors mb-6 min-h-[44px]">
           <ArrowLeft className="w-5 h-5" />
           <span className="font-campton text-sm">Back</span>
         </button>

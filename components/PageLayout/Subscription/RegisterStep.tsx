@@ -38,7 +38,13 @@ const RegisterStep = () => {
     let cancelled = false;
     (async () => {
       const user = getAccessToken() ? await getCurrentUser() : null;
-      if (!cancelled) { setSignedInUser(user); setCheckingAuth(false); }
+      if (!cancelled) {
+        setSignedInUser(user); setCheckingAuth(false);
+        if (user) {
+          setRegistrationData({ email: user.email, phoneNumber: phoneNumber || "", password: "", agreedToTerms: true });
+          nextStep();
+        }
+      }
     })();
     return () => { cancelled = true; };
   }, []);
@@ -141,27 +147,9 @@ const RegisterStep = () => {
     return <div className="p-6 md:p-12 max-w-2xl mx-auto text-center font-campton text-[#868686]">Checking your sign-in…</div>;
   }
   if (signedInUser) {
-    return (
-      <div className="p-6 md:p-12 max-w-2xl mx-auto text-center">
-        <p className="font-calligraffitti text-[#FF7C36] text-lg mb-2">Almost there!</p>
-        <h1 className="font-recoleta text-[#222021] text-3xl md:text-4xl mb-3">You&apos;re signed in</h1>
-        <p className="font-campton text-[#868686] text-sm mb-8">
-          Continuing as {signedInUser.email}
-          {signedInUser.role === "admin" ? " (admin account — you can check out normally)" : ""}
-        </p>
-        <Button className="w-full font-campton py-6 bg-[#FF7C36] hover:bg-[#E56A28] text-white"
-          onClick={() => { setRegistrationData({ email: signedInUser.email, phoneNumber: phoneNumber || "", password: "", agreedToTerms: true }); nextStep(); }}>
-          Continue to delivery details
-        </Button>
-        <button type="button" className="mt-4 font-campton text-sm text-[#868686] underline"
-          onClick={() => { logout(); setSignedInUser(null); }}>
-          Not you? Sign in with a different account
-        </button>
-        <div><button onClick={previousStep} className="mt-6 inline-flex items-center gap-2 text-[#868686] hover:text-[#FF7C36] font-campton text-sm"><ArrowLeft className="w-5 h-5" /> Back to meals</button></div>
-      </div>
-    );
+    // Normally unreachable: subscribe page skips Register when signed in.
+    return <div className="p-6 md:p-12 max-w-2xl mx-auto text-center font-campton text-[#868686]">Continuing checkout…</div>;
   }
-
   return (
     <div className="p-6 md:p-12 max-w-2xl mx-auto">
       {/* Back Button */}
