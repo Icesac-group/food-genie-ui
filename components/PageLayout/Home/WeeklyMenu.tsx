@@ -76,36 +76,14 @@ const WeeklyMenu = () => {
               Browse Full Menu
             </Button>
 
-          </div>
-
-          {/* Right Image + grouped carousel controls */}
-          <div className="flex w-full flex-col items-center gap-5">
-            <div className="relative h-[350px] w-full overflow-hidden rounded-2xl shadow-xl md:h-[400px] lg:h-[450px]">
-              <Image
-                key={menuItems[currentSlide].title}
-                src={menuItems[currentSlide].image}
-                alt={menuItems[currentSlide].title}
-                fill
-                className="object-cover transition-opacity duration-500"
-                priority
-              />
-            </div>
-
+            {/* Carousel controls (Figma): indicators bottom-left,
+                circular arrows bottom-right, same row */}
             <div
               role="group"
               aria-label="Weekly menu carousel controls"
-              className="inline-flex items-center gap-2 rounded-full bg-white/90 px-2 py-2 shadow-sm ring-1 ring-black/5 backdrop-blur sm:gap-3 sm:px-3"
+              className="flex flex-wrap items-center justify-between gap-4 pt-8 lg:pt-20"
             >
-              <button
-                type="button"
-                onClick={prevSlide}
-                className="flex h-9 w-9 items-center justify-center rounded-full text-[#FF7C36] transition-colors hover:bg-[#FFEBC2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF7C36] focus-visible:ring-offset-2"
-                aria-label="Previous meal"
-              >
-                <ChevronLeft className="h-5 w-5" aria-hidden="true" />
-              </button>
-
-              <div className="flex items-center gap-2 px-1">
+              <div className="flex items-center gap-2">
                 {menuItems.map((item, index) => (
                   <button
                     key={`${item.title}-${index}`}
@@ -113,24 +91,46 @@ const WeeklyMenu = () => {
                     onClick={() => goToSlide(index)}
                     aria-label={`Show ${item.title}`}
                     aria-current={index === currentSlide ? "true" : undefined}
-                    className={`h-2 rounded-full transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF7C36] focus-visible:ring-offset-2 ${
+                    className={`h-1.5 shrink-0 rounded-full transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF7C36] focus-visible:ring-offset-2 ${
                       index === currentSlide
-                        ? "w-8 bg-[#FF7C36]"
-                        : "w-2 bg-[#D9D9D9] hover:bg-[#BFBFBF]"
+                        ? "w-10 bg-[#FF7C36]"
+                        : "w-1.5 bg-[#D9D9D9] hover:bg-[#BFBFBF]"
                     }`}
                   />
                 ))}
               </div>
 
-              <button
-                type="button"
-                onClick={nextSlide}
-                className="flex h-9 w-9 items-center justify-center rounded-full text-[#FF7C36] transition-colors hover:bg-[#FFEBC2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF7C36] focus-visible:ring-offset-2"
-                aria-label="Next meal"
-              >
-                <ChevronRight className="h-5 w-5" aria-hidden="true" />
-              </button>
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={prevSlide}
+                  className="flex h-10 w-10 items-center justify-center rounded-full bg-[#FDEBD7] text-[#FF7C36] transition-colors hover:bg-[#FBDDBE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF7C36] focus-visible:ring-offset-2"
+                  aria-label="Previous meal"
+                >
+                  <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={nextSlide}
+                  className="flex h-10 w-10 items-center justify-center rounded-full bg-[#FDEBD7] text-[#FF7C36] transition-colors hover:bg-[#FBDDBE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF7C36] focus-visible:ring-offset-2"
+                  aria-label="Next meal"
+                >
+                  <ChevronRight className="h-5 w-5" aria-hidden="true" />
+                </button>
+              </div>
             </div>
+          </div>
+
+          {/* Right Image */}
+          <div className="relative h-[350px] w-full overflow-hidden rounded-2xl shadow-xl md:h-[400px] lg:h-[450px]">
+            <Image
+              key={menuItems[currentSlide].title}
+              src={menuItems[currentSlide].image}
+              alt={menuItems[currentSlide].title}
+              fill
+              className="object-cover transition-opacity duration-500"
+              priority
+            />
           </div>
         </div>
       </div>
