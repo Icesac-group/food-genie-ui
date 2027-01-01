@@ -55,15 +55,28 @@ const WeeklyMenu = () => {
             onClick={() => goToSlide(index)}
             aria-label={`Show ${item.title}`}
             aria-current={index === currentSlide ? "true" : undefined}
-            style={
-              index === currentSlide
-                ? undefined
-                : { backgroundColor: index === 1 ? "#FFEBC2" : "#D0D0D0" }
-            }
-            className={`h-[10px] shrink-0 rounded-full transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF7C36] focus-visible:ring-offset-2 ${
-              index === currentSlide
-                ? "w-[42px] bg-[#FF7C36] md:w-[58px]"
-                : "w-[10px]"
+            style={{
+              // globals.css gives every button min-height: 2rem (32px),
+              // which stretched these 10px indicators into tall capsules.
+              // Inline sizes win over that baseline.
+              height: 10,
+              minHeight: 0,
+              maxHeight: 10,
+              minWidth: 0,
+              padding: 0,
+              border: 0,
+              fontSize: 0,
+              lineHeight: 0,
+              appearance: "none",
+              ...(index === currentSlide
+                ? { backgroundColor: "#FF7C36" }
+                : {
+                    width: 10,
+                    backgroundColor: index === 1 ? "#FFEBC2" : "#D0D0D0",
+                  }),
+            }}
+            className={`h-[10px] min-h-0 shrink-0 appearance-none rounded-full border-0 p-0 text-[0px] leading-none transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF7C36] focus-visible:ring-offset-2 ${
+              index === currentSlide ? "w-[42px] md:w-[58px]" : "w-[10px]"
             }`}
           />
         ))}
@@ -73,7 +86,8 @@ const WeeklyMenu = () => {
         <button
           type="button"
           onClick={prevSlide}
-          className="flex h-[34px] w-[34px] items-center justify-center rounded-full bg-[#FF7C36]/10 text-[#FF7C36] transition-colors hover:bg-[#FF7C36]/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF7C36] focus-visible:ring-offset-2"
+          style={{ height: 34, width: 34, minHeight: 0, minWidth: 0, padding: 0, border: 0, lineHeight: 0, appearance: "none" }}
+          className="flex h-[34px] min-h-0 w-[34px] shrink-0 appearance-none items-center justify-center rounded-full border-0 p-0 leading-none bg-[#FF7C36]/10 text-[#FF7C36] transition-colors hover:bg-[#FF7C36]/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF7C36] focus-visible:ring-offset-2"
           aria-label="Previous meal"
         >
           <ChevronLeft className="h-[18px] w-[18px]" aria-hidden="true" />
@@ -81,7 +95,8 @@ const WeeklyMenu = () => {
         <button
           type="button"
           onClick={nextSlide}
-          className="flex h-[34px] w-[34px] items-center justify-center rounded-full bg-[#FF7C36]/10 text-[#FF7C36] transition-colors hover:bg-[#FF7C36]/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF7C36] focus-visible:ring-offset-2"
+          style={{ height: 34, width: 34, minHeight: 0, minWidth: 0, padding: 0, border: 0, lineHeight: 0, appearance: "none" }}
+          className="flex h-[34px] min-h-0 w-[34px] shrink-0 appearance-none items-center justify-center rounded-full border-0 p-0 leading-none bg-[#FF7C36]/10 text-[#FF7C36] transition-colors hover:bg-[#FF7C36]/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF7C36] focus-visible:ring-offset-2"
           aria-label="Next meal"
         >
           <ChevronRight className="h-[18px] w-[18px]" aria-hidden="true" />
