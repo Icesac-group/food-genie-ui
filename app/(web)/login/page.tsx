@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ArrowLeft, Eye, EyeOff, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { login } from "@/lib/api/auth";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -27,12 +28,15 @@ export default function LoginPage() {
     }
     
     setIsLoading(true);
-    // Simulate API call
-    setTimeout(() => {
-      setIsLoading(false);
+    try {
+      await login({ email, password });
       toast.success("Logged in successfully!");
-      router.push("/home"); // Redirect after login
-    }, 1500);
+      router.push("/meals");
+    } catch {
+      toast.error("Login failed. Check your email and password.");
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (

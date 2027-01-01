@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ArrowLeft, Eye, EyeOff, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { register } from "@/lib/api/auth";
 
 export default function SignupPage() {
   const router = useRouter();
@@ -29,12 +30,15 @@ export default function SignupPage() {
     }
     
     setIsLoading(true);
-    // Simulate API call
-    setTimeout(() => {
-      setIsLoading(false);
+    try {
+      await register({ name: `${firstName} ${lastName}`.trim(), email, password });
       toast.success("Account created successfully!");
-      router.push("/home"); // Redirect after signup
-    }, 1500);
+      router.push("/meals");
+    } catch {
+      toast.error("Could not create your account. That email may already be registered.");
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
