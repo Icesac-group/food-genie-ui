@@ -63,7 +63,7 @@ const WeeklyMenu = () => {
 
             {/* Current Menu Item */}
             <div>
-              <p className="font-campton text-[#222021] text-base md:text-lg font-medium">
+              <p aria-live="polite" className="font-campton text-[#222021] text-base md:text-lg font-medium">
                 {menuItems[currentSlide].title}
               </p>
             </div>
@@ -76,53 +76,61 @@ const WeeklyMenu = () => {
               Browse Full Menu
             </Button>
 
-            {/* Carousel Controls */}
-            <div className="flex items-center justify-between gap-4 pt-4">
-              {/* Dots */}
-              <div className="flex gap-2">
-                {menuItems.map((_, index) => (
+          </div>
+
+          {/* Right Image + grouped carousel controls */}
+          <div className="flex w-full flex-col items-center gap-5">
+            <div className="relative h-[350px] w-full overflow-hidden rounded-2xl shadow-xl md:h-[400px] lg:h-[450px]">
+              <Image
+                key={menuItems[currentSlide].title}
+                src={menuItems[currentSlide].image}
+                alt={menuItems[currentSlide].title}
+                fill
+                className="object-cover transition-opacity duration-500"
+                priority
+              />
+            </div>
+
+            <div
+              role="group"
+              aria-label="Weekly menu carousel controls"
+              className="inline-flex items-center gap-2 rounded-full bg-white/90 px-2 py-2 shadow-sm ring-1 ring-black/5 backdrop-blur sm:gap-3 sm:px-3"
+            >
+              <button
+                type="button"
+                onClick={prevSlide}
+                className="flex h-9 w-9 items-center justify-center rounded-full text-[#FF7C36] transition-colors hover:bg-[#FFEBC2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF7C36] focus-visible:ring-offset-2"
+                aria-label="Previous meal"
+              >
+                <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+              </button>
+
+              <div className="flex items-center gap-2 px-1">
+                {menuItems.map((item, index) => (
                   <button
-                    key={index}
+                    key={`${item.title}-${index}`}
+                    type="button"
                     onClick={() => goToSlide(index)}
-                    className={`h-2 rounded-full transition-all ${
+                    aria-label={`Show ${item.title}`}
+                    aria-current={index === currentSlide ? "true" : undefined}
+                    className={`h-2 rounded-full transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF7C36] focus-visible:ring-offset-2 ${
                       index === currentSlide
-                        ? "w-12 bg-[#FF7C36]"
-                        : "w-2 bg-[#D9D9D9]"
+                        ? "w-8 bg-[#FF7C36]"
+                        : "w-2 bg-[#D9D9D9] hover:bg-[#BFBFBF]"
                     }`}
-                    aria-label={`Go to slide ${index + 1}`}
                   />
                 ))}
               </div>
 
-              {/* Arrow Buttons */}
-              <div className="flex gap-2">
-                <button
-                  onClick={prevSlide}
-                  className="w-10 h-10 rounded-lg bg-white hover:bg-gray-50 flex items-center justify-center transition-colors shadow-sm"
-                  aria-label="Previous slide"
-                >
-                  <ChevronLeft className="w-5 h-5 text-[#FF7C36]" />
-                </button>
-                <button
-                  onClick={nextSlide}
-                  className="w-10 h-10 rounded-lg bg-white hover:bg-gray-50 flex items-center justify-center transition-colors shadow-sm"
-                  aria-label="Next slide"
-                >
-                  <ChevronRight className="w-5 h-5 text-[#FF7C36]" />
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={nextSlide}
+                className="flex h-9 w-9 items-center justify-center rounded-full text-[#FF7C36] transition-colors hover:bg-[#FFEBC2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF7C36] focus-visible:ring-offset-2"
+                aria-label="Next meal"
+              >
+                <ChevronRight className="h-5 w-5" aria-hidden="true" />
+              </button>
             </div>
-          </div>
-
-          {/* Right Image */}
-          <div className="relative w-full h-[350px] md:h-[400px] lg:h-[450px] rounded-2xl overflow-hidden shadow-xl">
-            <Image
-              src={menuItems[currentSlide].image}
-              alt={menuItems[currentSlide].title}
-              fill
-              className="object-cover transition-opacity duration-500"
-              priority
-            />
           </div>
         </div>
       </div>
