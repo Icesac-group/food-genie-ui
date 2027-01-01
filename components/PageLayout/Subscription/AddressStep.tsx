@@ -14,6 +14,7 @@ import { ArrowLeft, Truck, Store, CheckCircle, Trash2, MapPin, Clock } from "luc
 import { useSubscriptionStore } from "@/store/subscriptionStore";
 import { useDeliveryConfigStore } from "@/store/deliveryConfigStore";
 import { toast } from "sonner";
+import { getAccessToken } from "@/lib/api/http";
 import DropoffOptionsModal from "@/components/PageLayout/WeeklyMenu/Modal/DropoffOptionsModal";
 import { DropoffOption } from "@/store/deliveryStore";
 
@@ -21,6 +22,9 @@ type ApartmentType = "house" | "apartment" | "office" | "hotel" | "other" | "";
 
 const AddressStep = () => {
   const previousStep = useSubscriptionStore((s) => s.previousStep);
+  const goToStep = useSubscriptionStore((s) => s.goToStep);
+  // Signed-in users skipped Register, so Back returns to Meals, not Register.
+  const handleBack = () => (getAccessToken() ? goToStep(1) : previousStep());
   const nextStep = useSubscriptionStore((s) => s.nextStep);
   const setDeliveryAddress = useSubscriptionStore((s) => s.setDeliveryAddress);
   const fulfillmentMethod = useSubscriptionStore((s) => s.fulfillmentMethod);
@@ -48,15 +52,16 @@ const AddressStep = () => {
   const [formData, setFormData] = useState({
     additionalDetails: "",
     streetAddress: "",
+    city: "",
+    province: "",
+    postalCode: "",
     apartmentUnit: "",
-    buildingName: "",
     buzzerCode: "",
     businessName: "",
     suiteFloorNumber: "",
     hotelName: "",
     roomFloorNumber: "",
     appSuiteFloor: "",
-    businessBuildingName: "",
   });
 
   const handleInputChange = (field: string, value: string) => {
@@ -83,24 +88,13 @@ const AddressStep = () => {
   const validateDelivery = () => {
     const e: Record<string, string> = {};
     if (!apartmentType) e.apartmentType = "Please select an address type";
-    if (apartmentType === "house" && !formData.streetAddress) e.streetAddress = "Street address is required";
-    if (apartmentType === "apartment") {
-      if (!formData.apartmentUnit) e.apartmentUnit = "Apartment unit is required";
-      if (!formData.buildingName) e.buildingName = "Building name is required";
-      if (!formData.buzzerCode) e.buzzerCode = "Buzzer code is required";
-    }
-    if (apartmentType === "office") {
-      if (!formData.businessName) e.businessName = "Business name is required";
-      if (!formData.suiteFloorNumber) e.suiteFloorNumber = "Suite/floor number is required";
-    }
-    if (apartmentType === "hotel") {
-      if (!formData.hotelName) e.hotelName = "Hotel name is required";
-      if (!formData.roomFloorNumber) e.roomFloorNumber = "Room/floor number is required";
-    }
-    if (apartmentType === "other") {
-      if (!formData.appSuiteFloor) e.appSuiteFloor = "App/Suite/Floor number is required";
-      if (!formData.businessBuildingName) e.businessBuildingName = "Business/Building name is required";
-    }
+    // Street/city/province/postal are always required for delivery,
+    // whatever the address type. Unit/buzzer/names are optional extras.
+    if (!formData.streetAddress.trim()) e.streetAddress = "Street address is required";
+    if (!formData.city.trim()) e.city = "City is required";
+    if (!formData.province) e.province = "Province is required";
+    if (!/^[A-Za-z]\d[A-Za-z][ -]?\d[A-Za-z]\d$/.test(formData.postalCode.trim()))
+      e.postalCode = "Enter a valid Canadian postal code (e.g. L7R 1Z2)";
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -108,7 +102,8 @@ const AddressStep = () => {
   const handleContinue = () => {
     if (fulfillmentMethod === "delivery") {
       if (!validateDelivery()) { toast.error("Please fill in all required fields"); return; }
-      setDeliveryAddress(JSON.stringify({ apartmentType, ...formData, dropoffOptions }));
+      const postalCode = formData.postalCode.trim().toUpperCase().replace(/^(...)[ -]?(...)$/, "$1 $2");
+      setDeliveryAddress(JSON.stringify({ apartmentType, ...formData, postalCode, dropoffOptions }));
       nextStep();
     } else {
       if (!selectedPickupLocationId) { toast.error("Please select a pickup location"); return; }
@@ -120,7 +115,7 @@ const AddressStep = () => {
     <>
       <div className="p-6 md:p-12 max-w-2xl mx-auto">
         {/* Back */}
-        <button onClick={previousStep} className="flex items-center gap-2 text-[#868686] hover:text-[#FF7C36] active:text-[#FF6B1F] transition-colors mb-6 min-h-[44px]">
+        <button onClick={handleBack} className="flex items-center gap-2 text-[#868686] hover:text-[#FF7C36] active:text-[#FF6B1F] transition-colors mb-6 min-h-[44px]">
           <ArrowLeft className="w-5 h-5" />
           <span className="font-campton text-sm">Back</span>
         </button>
@@ -206,87 +201,58 @@ const AddressStep = () => {
               {errors.apartmentType && <p className="text-red-500 text-xs mt-1 font-campton">{errors.apartmentType}</p>}
             </div>
 
-            {/* House */}
-            {apartmentType === "house" && (
+            {/* Street address: always required for delivery */}
+            {apartmentType && (
               <>
-                <div>
-                  <Label className="font-campton text-[#868686] text-sm mb-2 block">Additional Details</Label>
-                  <Input placeholder="Enter house number or name" value={formData.additionalDetails} onChange={(e) => handleInputChange("additionalDetails", e.target.value)} className="font-campton" />
-                </div>
                 <div>
                   <Label className="font-campton text-[#868686] text-sm mb-2 block">Street Address*</Label>
-                  <Input placeholder="Enter street address" value={formData.streetAddress} onChange={(e) => handleInputChange("streetAddress", e.target.value)} className={`font-campton ${errors.streetAddress ? "border-red-500" : ""}`} />
+                  <Input placeholder="E.g. 123 Main St" value={formData.streetAddress} onChange={(e) => handleInputChange("streetAddress", e.target.value)} className={`font-campton ${errors.streetAddress ? "border-red-500" : ""}`} />
                   {errors.streetAddress && <p className="text-red-500 text-xs mt-1 font-campton">{errors.streetAddress}</p>}
                 </div>
-              </>
-            )}
-
-            {/* Apartment */}
-            {apartmentType === "apartment" && (
-              <>
-                <div>
-                  <Label className="font-campton text-[#868686] text-sm mb-2 block">Apartment Unit / Floor*</Label>
-                  <Input placeholder="E.g 1208" value={formData.apartmentUnit} onChange={(e) => handleInputChange("apartmentUnit", e.target.value)} className={`font-campton ${errors.apartmentUnit ? "border-red-500" : ""}`} />
-                  {errors.apartmentUnit && <p className="text-red-500 text-xs mt-1 font-campton">{errors.apartmentUnit}</p>}
+                {apartmentType !== "house" && (
+                  <div>
+                    <Label className="font-campton text-[#868686] text-sm mb-2 block">Unit / Floor (optional)</Label>
+                    <Input placeholder="E.g. 1208" value={formData.apartmentUnit} onChange={(e) => handleInputChange("apartmentUnit", e.target.value)} className="font-campton" />
+                  </div>
+                )}
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <Label className="font-campton text-[#868686] text-sm mb-2 block">City*</Label>
+                    <Input placeholder="E.g. Burlington" value={formData.city} onChange={(e) => handleInputChange("city", e.target.value)} className={`font-campton ${errors.city ? "border-red-500" : ""}`} />
+                    {errors.city && <p className="text-red-500 text-xs mt-1 font-campton">{errors.city}</p>}
+                  </div>
+                  <div>
+                    <Label className="font-campton text-[#868686] text-sm mb-2 block">Province*</Label>
+                    <Select value={formData.province} onValueChange={(v) => handleInputChange("province", v)}>
+                      <SelectTrigger className={`font-campton w-full ${errors.province ? "border-red-500" : ""}`}>
+                        <SelectValue placeholder="Select" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {["ON","QC","BC","AB","MB","SK","NS","NB","NL","PE","YT","NT","NU"].map((prov) => (
+                          <SelectItem key={prov} value={prov}>{prov}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {errors.province && <p className="text-red-500 text-xs mt-1 font-campton">{errors.province}</p>}
+                  </div>
                 </div>
                 <div>
-                  <Label className="font-campton text-[#868686] text-sm mb-2 block">Building Name*</Label>
-                  <Input placeholder="E.g. Central Tower" value={formData.buildingName} onChange={(e) => handleInputChange("buildingName", e.target.value)} className={`font-campton ${errors.buildingName ? "border-red-500" : ""}`} />
-                  {errors.buildingName && <p className="text-red-500 text-xs mt-1 font-campton">{errors.buildingName}</p>}
+                  <Label className="font-campton text-[#868686] text-sm mb-2 block">Postal Code*</Label>
+                  <Input placeholder="E.g. L7R 1Z2" value={formData.postalCode} onChange={(e) => handleInputChange("postalCode", e.target.value.toUpperCase())} className={`font-campton uppercase ${errors.postalCode ? "border-red-500" : ""}`} />
+                  {errors.postalCode && <p className="text-red-500 text-xs mt-1 font-campton">{errors.postalCode}</p>}
                 </div>
-                <div>
-                  <Label className="font-campton text-[#868686] text-sm mb-2 block">Buzzer Code*</Label>
-                  <Input placeholder="E.g 1208#" value={formData.buzzerCode} onChange={(e) => handleInputChange("buzzerCode", e.target.value)} className={`font-campton ${errors.buzzerCode ? "border-red-500" : ""}`} />
-                  {errors.buzzerCode && <p className="text-red-500 text-xs mt-1 font-campton">{errors.buzzerCode}</p>}
-                </div>
-              </>
-            )}
-
-            {/* Office */}
-            {apartmentType === "office" && (
-              <>
-                <div>
-                  <Label className="font-campton text-[#868686] text-sm mb-2 block">Business Name*</Label>
-                  <Input placeholder="Enter business name" value={formData.businessName} onChange={(e) => handleInputChange("businessName", e.target.value)} className={`font-campton ${errors.businessName ? "border-red-500" : ""}`} />
-                  {errors.businessName && <p className="text-red-500 text-xs mt-1 font-campton">{errors.businessName}</p>}
-                </div>
-                <div>
-                  <Label className="font-campton text-[#868686] text-sm mb-2 block">Suite / Floor Number*</Label>
-                  <Input placeholder="Enter suite / floor number" value={formData.suiteFloorNumber} onChange={(e) => handleInputChange("suiteFloorNumber", e.target.value)} className={`font-campton ${errors.suiteFloorNumber ? "border-red-500" : ""}`} />
-                  {errors.suiteFloorNumber && <p className="text-red-500 text-xs mt-1 font-campton">{errors.suiteFloorNumber}</p>}
-                </div>
-              </>
-            )}
-
-            {/* Hotel */}
-            {apartmentType === "hotel" && (
-              <>
-                <div>
-                  <Label className="font-campton text-[#868686] text-sm mb-2 block">Hotel Name*</Label>
-                  <Input placeholder="Enter hotel name" value={formData.hotelName} onChange={(e) => handleInputChange("hotelName", e.target.value)} className={`font-campton ${errors.hotelName ? "border-red-500" : ""}`} />
-                  {errors.hotelName && <p className="text-red-500 text-xs mt-1 font-campton">{errors.hotelName}</p>}
-                </div>
-                <div>
-                  <Label className="font-campton text-[#868686] text-sm mb-2 block">Room / Floor Number*</Label>
-                  <Input placeholder="Enter room / floor number" value={formData.roomFloorNumber} onChange={(e) => handleInputChange("roomFloorNumber", e.target.value)} className={`font-campton ${errors.roomFloorNumber ? "border-red-500" : ""}`} />
-                  {errors.roomFloorNumber && <p className="text-red-500 text-xs mt-1 font-campton">{errors.roomFloorNumber}</p>}
-                </div>
-              </>
-            )}
-
-            {/* Other */}
-            {apartmentType === "other" && (
-              <>
-                <div>
-                  <Label className="font-campton text-[#868686] text-sm mb-2 block">App / Suite / Floor*</Label>
-                  <Input placeholder="Enter app / suite / floor" value={formData.appSuiteFloor} onChange={(e) => handleInputChange("appSuiteFloor", e.target.value)} className={`font-campton ${errors.appSuiteFloor ? "border-red-500" : ""}`} />
-                  {errors.appSuiteFloor && <p className="text-red-500 text-xs mt-1 font-campton">{errors.appSuiteFloor}</p>}
-                </div>
-                <div>
-                  <Label className="font-campton text-[#868686] text-sm mb-2 block">Business / Building Name*</Label>
-                  <Input placeholder="Enter business / building name" value={formData.businessBuildingName} onChange={(e) => handleInputChange("businessBuildingName", e.target.value)} className={`font-campton ${errors.businessBuildingName ? "border-red-500" : ""}`} />
-                  {errors.businessBuildingName && <p className="text-red-500 text-xs mt-1 font-campton">{errors.businessBuildingName}</p>}
-                </div>
+                {apartmentType === "apartment" && (
+                  <div>
+                    <Label className="font-campton text-[#868686] text-sm mb-2 block">Buzzer Code (optional)</Label>
+                    <Input placeholder="E.g. 1208#" value={formData.buzzerCode} onChange={(e) => handleInputChange("buzzerCode", e.target.value)} className="font-campton" />
+                  </div>
+                )}
+                {(apartmentType === "office" || apartmentType === "hotel" || apartmentType === "other") && (
+                  <div>
+                    <Label className="font-campton text-[#868686] text-sm mb-2 block">{apartmentType === "hotel" ? "Hotel Name (optional)" : "Business Name (optional)"}</Label>
+                    <Input placeholder="Optional" value={formData.businessName} onChange={(e) => handleInputChange("businessName", e.target.value)} className="font-campton" />
+                  </div>
+                )}
               </>
             )}
 
