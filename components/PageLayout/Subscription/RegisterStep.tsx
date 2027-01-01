@@ -1,5 +1,5 @@
 "use client";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -9,7 +9,7 @@ import { useSubscriptionStore } from "@/store/subscriptionStore";
 import { toast } from "sonner";
 import Link from "next/link";
 import { PhoneInput, isValidCanadianPhone, toCanadianE164 } from "@/components/ui/phone-input";
-import { login, register } from "@/lib/api/auth";
+import { login, register, getCurrentUser, getStoredUser, logout, type AuthUser } from "@/lib/api/auth";
 import { getAccessToken } from "@/lib/api/http";
 
 const RegisterStep = () => {
@@ -30,6 +30,18 @@ const RegisterStep = () => {
   });
 
   const [mode, setMode] = useState<"signup" | "login">("signup");
+  // Already signed in (customer or admin): checkout must not ask again.
+  // Token persists in localStorage; verify it against the API on mount.
+  const [signedInUser, setSignedInUser] = useState<AuthUser | null>(null);
+  const [checkingAuth, setCheckingAuth] = useState(true);
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const user = getAccessToken() ? await getCurrentUser() : null;
+      if (!cancelled) { setSignedInUser(user); setCheckingAuth(false); }
+    })();
+    return () => { cancelled = true; };
+  }, []);
   const [submitting, setSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -124,6 +136,31 @@ const RegisterStep = () => {
     // Google OAuth implementation
     toast.info("Google sign-in will be implemented");
   };
+
+  if (checkingAuth) {
+    return <div className="p-6 md:p-12 max-w-2xl mx-auto text-center font-campton text-[#868686]">Checking your sign-in…</div>;
+  }
+  if (signedInUser) {
+    return (
+      <div className="p-6 md:p-12 max-w-2xl mx-auto text-center">
+        <p className="font-calligraffitti text-[#FF7C36] text-lg mb-2">Almost there!</p>
+        <h1 className="font-recoleta text-[#222021] text-3xl md:text-4xl mb-3">You&apos;re signed in</h1>
+        <p className="font-campton text-[#868686] text-sm mb-8">
+          Continuing as {signedInUser.email}
+          {signedInUser.role === "admin" ? " (admin account — you can check out normally)" : ""}
+        </p>
+        <Button className="w-full font-campton py-6 bg-[#FF7C36] hover:bg-[#E56A28] text-white"
+          onClick={() => { setRegistrationData({ email: signedInUser.email, phoneNumber: phoneNumber || "", password: "", agreedToTerms: true }); nextStep(); }}>
+          Continue to delivery details
+        </Button>
+        <button type="button" className="mt-4 font-campton text-sm text-[#868686] underline"
+          onClick={() => { logout(); setSignedInUser(null); }}>
+          Not you? Sign in with a different account
+        </button>
+        <div><button onClick={previousStep} className="mt-6 inline-flex items-center gap-2 text-[#868686] hover:text-[#FF7C36] font-campton text-sm"><ArrowLeft className="w-5 h-5" /> Back to meals</button></div>
+      </div>
+    );
+  }
 
   return (
     <div className="p-6 md:p-12 max-w-2xl mx-auto">
