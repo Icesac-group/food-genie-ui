@@ -3,15 +3,25 @@ import React from "react";
 import { Check } from "lucide-react";
 import { useSubscriptionStore } from "@/store/subscriptionStore";
 
-const steps = [
+// Internal step numbers stay 1-4 (Meals, Register, Address, Payment) so
+// navigation logic is unchanged. When signed in, Register is hidden and
+// the visible steps renumber to 1-3 (Meals, Address, Payment).
+const allSteps = [
   { number: 1, label: "Meals" },
   { number: 2, label: "Register" },
   { number: 3, label: "Address" },
   { number: 4, label: "Payment" },
 ];
 
-const SubscriptionStepper = () => {
+const SubscriptionStepper = ({
+  hideRegister = false,
+}: {
+  hideRegister?: boolean;
+}) => {
   const currentStep = useSubscriptionStore((state) => state.currentStep);
+  const steps = hideRegister
+    ? allSteps.filter((step) => step.label !== "Register")
+    : allSteps;
 
   return (
     <div className="flex items-center justify-center gap-4 md:gap-8">
@@ -32,7 +42,7 @@ const SubscriptionStepper = () => {
                 <Check className="w-5 h-5" />
               ) : (
                 <span className="font-campton font-semibold">
-                  {step.number}
+                  {index + 1}
                 </span>
               )}
             </div>

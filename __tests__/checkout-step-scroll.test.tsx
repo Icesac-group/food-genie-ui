@@ -13,8 +13,8 @@ jest.mock("@/public/images/images", () => ({
   images: () => ({ FoodMenu: "/food-menu.jpg" }),
 }));
 jest.mock("next/image", () => () => null);
-jest.mock("@/components/PageLayout/Subscription/SubscriptionStepper", () => () => (
-  <div>Stepper</div>
+jest.mock("@/components/PageLayout/Subscription/SubscriptionStepper", () => (props: any) => (
+  <div>Stepper hideRegister={String(!!props.hideRegister)}</div>
 ));
 jest.mock("@/components/PageLayout/Subscription/MealSelectionStep", () => () => (
   <h1>Choose Your Meals</h1>
@@ -73,6 +73,16 @@ describe("checkout step scroll", () => {
     expect(screen.getByRole("heading", { name: "Delivery Details" })).toBeTruthy();
     expect(screen.queryByText("Create Your Account")).toBeNull();
     expect(scrollIntoView).toHaveBeenCalled();
+  });
+
+  it("signed-in token hides Register in stepper, guest shows it", async () => {
+    const payload = btoa(JSON.stringify({ email: "n@test.ca", role: "customer", exp: 9999999999 }));
+    localStorage.setItem("accessToken", `h.${payload}.s`);
+    const { rerender } = render(<SubscribePage />);
+    await waitFor(() => expect(screen.getByText("Stepper hideRegister=true")).toBeTruthy());
+    localStorage.clear();
+    act(() => useSubscriptionStore.setState({ currentStep: 3 }));
+    await waitFor(() => expect(screen.getByText("Stepper hideRegister=false")).toBeTruthy());
   });
 
   it("uses instant scroll when prefers-reduced-motion", () => {

@@ -10,6 +10,7 @@ import PaymentStep from "@/components/PageLayout/Subscription/PaymentStep";
 import { useSubscriptionStore } from "@/store/subscriptionStore";
 import { getCurrentUser } from "@/lib/api/auth";
 import { getAccessToken } from "@/lib/api/http";
+import { getAuthState } from "@/lib/auth-state";
 
 const SubscribePage = () => {
   const { FoodMenu } = images();
@@ -22,6 +23,13 @@ const SubscribePage = () => {
   const checkoutRef = useRef<HTMLDivElement>(null);
   const isFirstRender = useRef(true);
   const [registerChecked, setRegisterChecked] = useState(false);
+  const [isSignedIn, setIsSignedIn] = useState(false);
+
+  // Signed-in users see 3 steps (Meals, Address, Payment); guests see 4.
+  // Recheck on step change so registering/logging in mid-checkout updates it.
+  useEffect(() => {
+    setIsSignedIn(!!getAuthState());
+  }, [currentStep]);
 
   // On every step change (not initial load), bring the top of the checkout
   // back into view so the user doesn't have to scroll up to continue, and
@@ -50,14 +58,15 @@ const SubscribePage = () => {
   }, [currentStep]);
 
   // Already signed in: skip Register entirely (Meals -> Address).
-  // Stepper shows Register as completed because currentStep moves past it.
+  // Stepper hides Register entirely for signed-in users (3 steps).
   useEffect(() => {
     if (currentStep !== 2) { setRegisterChecked(false); return; }
     let cancelled = false;
     (async () => {
       const user = getAccessToken() ? await getCurrentUser() : null;
-      if (!cancelled && !user) setRegisterChecked(true);
+      if (!cancelled && !user) { setRegisterChecked(true); setIsSignedIn(false); }
       if (!cancelled && user) {
+        setIsSignedIn(true);
         setRegistrationData({
           email: user.email,
           phoneNumber: phoneNumber || "",
@@ -122,7 +131,7 @@ const SubscribePage = () => {
       >
         {/* Stepper */}
         <div className="bg-white rounded-t-2xl p-6 shadow-lg">
-          <SubscriptionStepper />
+          <SubscriptionStepper hideRegister={isSignedIn} />
         </div>
 
         {/* Step Content */}
