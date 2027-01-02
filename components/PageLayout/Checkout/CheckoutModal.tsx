@@ -17,7 +17,9 @@ import { useDeliveryStore } from "@/store/deliveryStore";
 import { usePaymentStore } from "@/store/paymentStore";
 import SquarePaymentSection, { SquarePaymentHandle, squareConfigured } from "@/components/payments/SquarePaymentSection";
 import { toast } from "sonner";
-import { PhoneInput, isValidCanadianPhone } from "@/components/ui/phone-input";
+import { PhoneInput, isValidCanadianPhone, toCanadianE164 } from "@/components/ui/phone-input";
+import Link from "next/link";
+import { getAccessToken } from "@/lib/api/http";
 import { placeOrder } from "@/lib/checkout";
 import { useRouter } from "next/navigation";
 
@@ -32,6 +34,18 @@ const CheckoutModal = ({ open, onOpenChange }: CheckoutModalProps) => {
   const [mounted, setMounted] = useState(false);
   const squareRef = useRef<SquarePaymentHandle>(null);
   const [editingItemId, setEditingItemId] = useState<string | null>(null);
+  // Guest checkout: signed-out visitors order with name/email/phone/address,
+  // no account needed. Re-checked each time the modal opens.
+  const [signedIn, setSignedIn] = useState<boolean | null>(null);
+  const [guestName, setGuestName] = useState("");
+  const [guestEmail, setGuestEmail] = useState("");
+  const [guestStreet, setGuestStreet] = useState("");
+  const [guestUnit, setGuestUnit] = useState("");
+  const [guestCity, setGuestCity] = useState("");
+  const [guestPostal, setGuestPostal] = useState("");
+  const [guestErrors, setGuestErrors] = useState<Record<string, string>>({});
+  const fulfillmentMethod = useMealsStore((state) => state.fulfillmentMethod);
+  const isGuest = signedIn === false;
   const [editedPreferences, setEditedPreferences] = useState("");
 
   const cart = useMealsStore((state) => state.cart);
@@ -62,6 +76,10 @@ const CheckoutModal = ({ open, onOpenChange }: CheckoutModalProps) => {
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  useEffect(() => {
+    if (open) setSignedIn(!!getAccessToken());
+  }, [open]);
 
   const selectedAddress = mounted ? getSelectedAddress() : null;
 
@@ -106,8 +124,30 @@ const CheckoutModal = ({ open, onOpenChange }: CheckoutModalProps) => {
     toast.success("Preferences removed");
   };
 
+  const validateGuest = (): boolean => {
+    const errors: Record<string, string> = {};
+    if (!guestName.trim()) errors.name = "Please enter your name.";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(guestEmail.trim()))
+      errors.email = "Please enter a valid email for your order updates.";
+    if (!isValidCanadianPhone(phoneNumber))
+      errors.phone = "Please enter a valid Canadian phone number.";
+    if (fulfillmentMethod === "delivery") {
+      if (!guestStreet.trim()) errors.street = "Please enter your street address.";
+      if (!guestCity.trim()) errors.city = "Please enter your city.";
+      if (!/^[A-Za-z]\d[A-Za-z][ -]?\d[A-Za-z]\d$/.test(guestPostal.trim()))
+        errors.postal = "Please enter a valid Canadian postal code (e.g. M4B 1B3).";
+    }
+    setGuestErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
   const handlePlaceOrder = async () => {
-    if (!isValidCanadianPhone(phoneNumber)) {
+    if (isGuest) {
+      if (!validateGuest()) {
+        toast.error("Please check your guest details and try again.");
+        return;
+      }
+    } else if (!isValidCanadianPhone(phoneNumber)) {
       toast.error("Please enter a valid Canadian phone number");
       return;
     }
@@ -119,11 +159,19 @@ const CheckoutModal = ({ open, onOpenChange }: CheckoutModalProps) => {
         : undefined;
       await placeOrder({
         items: cart.map((i) => ({ mealId: i.meal._id, name: i.meal.name, quantity: i.quantity })),
-        fulfillmentMethod: "delivery",
-        deliveryAddress: selectedAddress ? JSON.stringify(selectedAddress) : undefined,
+        fulfillmentMethod,
+        deliveryAddress: isGuest
+          ? fulfillmentMethod === "delivery"
+            ? [guestUnit.trim() ? `Unit ${guestUnit.trim()}` : "", guestStreet.trim(), guestCity.trim(), guestPostal.trim().toUpperCase()]
+                .filter(Boolean).join(", ")
+            : undefined
+          : selectedAddress ? JSON.stringify(selectedAddress) : undefined,
         notes: `Payment: ${selectedPaymentMethod}${needsCutlery ? ", needs cutlery" : ""}`,
         totalCents: getCartTotal(),
         payment,
+        guest: isGuest
+          ? { name: guestName.trim(), email: guestEmail.trim(), phone: toCanadianE164(phoneNumber) }
+          : undefined,
       });
       toast.success("Order placed successfully!");
       onOpenChange(false);
@@ -154,6 +202,81 @@ const CheckoutModal = ({ open, onOpenChange }: CheckoutModalProps) => {
           </DialogHeader>
 
           <div className="p-6 space-y-6">
+            {/* Guest details (signed out only) */}
+            {isGuest && (
+              <div className="border border-[#FFD4B3] bg-[#FFF9F0] rounded-lg p-4 space-y-4">
+                <div>
+                  <h3 className="font-campton text-[#222021] text-base font-semibold">
+                    Continue as guest - no account needed
+                  </h3>
+                  <p className="font-campton text-[#868686] text-sm mt-1">
+                    FoodGenie said eat properly. Add your details and we will
+                    email your order updates. Prefer an account?{" "}
+                    <Link href="/login" className="text-[#FF7C36] underline">Log in</Link>{" "}
+                    or{" "}
+                    <Link href="/signup" className="text-[#FF7C36] underline">create an account</Link>{" "}
+                    - your cart stays saved either way.
+                  </p>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="guest-name" className="font-campton text-[#222021] text-sm mb-1 block">Full name</Label>
+                    <Input id="guest-name" autoComplete="name" value={guestName}
+                      onChange={(e) => setGuestName(e.target.value)} placeholder="Your name"
+                      aria-invalid={!!guestErrors.name} className="font-campton" />
+                    {guestErrors.name && <p className="font-campton text-xs text-red-500 mt-1">{guestErrors.name}</p>}
+                  </div>
+                  <div>
+                    <Label htmlFor="guest-email" className="font-campton text-[#222021] text-sm mb-1 block">Email</Label>
+                    <Input id="guest-email" type="email" autoComplete="email" value={guestEmail}
+                      onChange={(e) => setGuestEmail(e.target.value)} placeholder="you@example.com"
+                      aria-invalid={!!guestErrors.email} className="font-campton" />
+                    {guestErrors.email && <p className="font-campton text-xs text-red-500 mt-1">{guestErrors.email}</p>}
+                  </div>
+                </div>
+                <div>
+                  <Label className="font-campton text-[#222021] text-sm mb-1 block">Phone number</Label>
+                  <PhoneInput value={phoneNumber} onChange={(value) => setPhoneNumber(value)} error={!!guestErrors.phone} />
+                  {guestErrors.phone && <p className="font-campton text-xs text-red-500 mt-1">{guestErrors.phone}</p>}
+                </div>
+                {fulfillmentMethod === "delivery" && (
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                      <div className="sm:col-span-2">
+                        <Label htmlFor="guest-street" className="font-campton text-[#222021] text-sm mb-1 block">Street address</Label>
+                        <Input id="guest-street" autoComplete="street-address" value={guestStreet}
+                          onChange={(e) => setGuestStreet(e.target.value)} placeholder="123 Main St"
+                          aria-invalid={!!guestErrors.street} className="font-campton" />
+                        {guestErrors.street && <p className="font-campton text-xs text-red-500 mt-1">{guestErrors.street}</p>}
+                      </div>
+                      <div>
+                        <Label htmlFor="guest-unit" className="font-campton text-[#222021] text-sm mb-1 block">Unit (optional)</Label>
+                        <Input id="guest-unit" value={guestUnit}
+                          onChange={(e) => setGuestUnit(e.target.value)} placeholder="1208"
+                          className="font-campton" />
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <Label htmlFor="guest-city" className="font-campton text-[#222021] text-sm mb-1 block">City</Label>
+                        <Input id="guest-city" autoComplete="address-level2" value={guestCity}
+                          onChange={(e) => setGuestCity(e.target.value)} placeholder="Toronto"
+                          aria-invalid={!!guestErrors.city} className="font-campton" />
+                        {guestErrors.city && <p className="font-campton text-xs text-red-500 mt-1">{guestErrors.city}</p>}
+                      </div>
+                      <div>
+                        <Label htmlFor="guest-postal" className="font-campton text-[#222021] text-sm mb-1 block">Postal code</Label>
+                        <Input id="guest-postal" autoComplete="postal-code" value={guestPostal}
+                          onChange={(e) => setGuestPostal(e.target.value)} placeholder="M4B 1B3"
+                          aria-invalid={!!guestErrors.postal} className="font-campton" />
+                        {guestErrors.postal && <p className="font-campton text-xs text-red-500 mt-1">{guestErrors.postal}</p>}
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* Order Preferences Section */}
             {itemsWithPreferences.length > 0 && (
               <div className="space-y-4">
@@ -263,7 +386,7 @@ const CheckoutModal = ({ open, onOpenChange }: CheckoutModalProps) => {
             </div>
 
             {/* Delivery Address */}
-            {mounted && selectedAddress && (
+            {mounted && !isGuest && selectedAddress && (
               <div className="border border-[#E0E0E0] rounded-lg p-4">
                 <h3 className="font-campton text-[#222021] text-base font-semibold mb-3">
                   Delivery address
@@ -296,7 +419,8 @@ const CheckoutModal = ({ open, onOpenChange }: CheckoutModalProps) => {
               </div>
             )}
 
-            {/* Phone Number */}
+            {/* Phone Number (guests give theirs in the guest form above) */}
+            {!isGuest && (
             <div className="border border-[#E0E0E0] rounded-lg p-4">
               <Label className="font-campton text-[#222021] text-base font-semibold mb-3 block">
                 Add your phone number
@@ -306,6 +430,7 @@ const CheckoutModal = ({ open, onOpenChange }: CheckoutModalProps) => {
                 onChange={(value) => setPhoneNumber(value)}
               />
             </div>
+            )}
 
             {/* Payment Method */}
             <div className="border border-[#E0E0E0] rounded-lg p-4">
@@ -342,7 +467,7 @@ const CheckoutModal = ({ open, onOpenChange }: CheckoutModalProps) => {
 
               {selectedPaymentMethod === "card" && (
                 <div className="mt-4">
-                  <SquarePaymentSection ref={squareRef} idPrefix="checkout" />
+                  <SquarePaymentSection ref={squareRef} idPrefix="checkout" allowSaveCard={!isGuest} />
                 </div>
               )}
             </div>
@@ -392,7 +517,7 @@ const CheckoutModal = ({ open, onOpenChange }: CheckoutModalProps) => {
               className="w-full bg-[#FF7C36] hover:bg-[#FF6B1F] active:bg-[#FF5500] text-white font-campton py-6 text-base rounded-md"
               size="sm"
             >
-              Pay To Order
+              {placing ? "Placing order..." : isGuest ? "Place guest order" : "Pay To Order"}
             </Button>
           </div>
         </DialogContent>

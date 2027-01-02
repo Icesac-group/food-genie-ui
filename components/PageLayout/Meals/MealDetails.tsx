@@ -20,6 +20,8 @@ import DeliveryAddressModal from "@/components/PageLayout/WeeklyMenu/Modal/Deliv
 import OrderSummary from "../OrderSummary/OrderSummary";
 import { toast } from "sonner";
 import FavouriteButton from "@/components/favourites/FavouriteButton";
+import MealAllergens from "@/components/PageLayout/Meals/MealAllergens";
+import { getAccessToken } from "@/lib/api/http";
 
 interface MealDetailsProps {
   mealId: string;
@@ -86,7 +88,7 @@ interface MealDetailsProps {
   };
 
   const handleAddToCart = () => {
-    if (!hasAddress) {
+    if (!hasAddress && getAccessToken()) {
       toast.error("Please add a delivery address first");
       setModalOpen(true);
       return;
@@ -106,6 +108,14 @@ interface MealDetailsProps {
     setQuantity(1);
     setPreferences("");
   };
+  if (!meal) {
+    return (
+      <div className="bg-white rounded-2xl p-6 md:p-10 shadow-lg mb-16">
+        <p className="font-campton text-[#868686] text-sm">Loading meal...</p>
+      </div>
+    );
+  }
+
   const subtotal = (meal.price * quantity) / 100;
   const deliveryFee = 3.99;
   const total = subtotal + deliveryFee;
@@ -168,6 +178,11 @@ interface MealDetailsProps {
                 className="object-cover"
                 sizes="(max-width: 768px) 100vw, 50vw"
               />
+            </div>
+
+            {/* Ingredients, allergens, cross-contact note */}
+            <div className="mb-8">
+              <MealAllergens allergens={meal.allergens} ingredients={meal.ingredients} />
             </div>
 
             {/* Your Preference */}
