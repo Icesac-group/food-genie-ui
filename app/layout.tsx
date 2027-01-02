@@ -1,14 +1,52 @@
 // app/layout.tsx
-import type { Metadata } from 'next';
-import { Inter } from 'next/font/google';
-import './globals.css';
-import { Providers } from './providers';  // ← ADD THIS
+import type { Metadata } from "next";
+import { Inter } from "next/font/google";
+import "./globals.css";
+import { Providers } from "./providers";
+import {
+  OG_IMAGE,
+  SITE_DESCRIPTION,
+  SITE_KEYWORDS,
+  SITE_NAME,
+  SITE_URL,
+  isPrelaunch,
+  siteJsonLd,
+} from "@/lib/seo";
 
-const inter = Inter({ subsets: ['latin'] });
+const inter = Inter({ subsets: ["latin"] });
+
+const prelaunch = isPrelaunch();
 
 export const metadata: Metadata = {
-  title: 'Food Genie',
-  description: 'Generate recipes ',
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: "FoodGenie | Nigerian Meals Delivered Weekly in Toronto",
+    template: "%s | FoodGenie",
+  },
+  description: SITE_DESCRIPTION,
+  keywords: SITE_KEYWORDS,
+  applicationName: SITE_NAME,
+  alternates: { canonical: `${SITE_URL}/home` },
+  // Prelaunch gating stays authoritative; this keeps crawlers out until
+  // PRELAUNCH_MODE=false on launch day.
+  robots: prelaunch
+    ? { index: false, follow: false }
+    : { index: true, follow: true },
+  openGraph: {
+    type: "website",
+    siteName: SITE_NAME,
+    locale: "en_CA",
+    title: "FoodGenie | Nigerian Meals Delivered Weekly in Toronto",
+    description: SITE_DESCRIPTION,
+    url: SITE_URL,
+    images: [{ url: OG_IMAGE, alt: "FoodGenie home-style Nigerian meals in Toronto" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "FoodGenie | Nigerian Meals Delivered Weekly in Toronto",
+    description: SITE_DESCRIPTION,
+    images: [OG_IMAGE],
+  },
 };
 
 export default function RootLayout({
@@ -17,9 +55,13 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
+    <html lang="en-CA">
       <body className={inter.className}>
-        <Providers>{children}</Providers>  {/* ← WRAP HERE */}
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(siteJsonLd()) }}
+        />
+        <Providers>{children}</Providers>
       </body>
     </html>
   );
