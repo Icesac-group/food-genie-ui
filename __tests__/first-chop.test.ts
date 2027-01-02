@@ -10,7 +10,9 @@ describe("first chop + admin prelaunch routing", () => {
     expect(prelaunchDecision({ ...base, host, pathname: "/first-chop" }).action).toBe("pass");
     expect(prelaunchDecision({ ...base, host, pathname: "/admin/login" }).action).toBe("pass");
     expect(prelaunchDecision({ ...base, host, pathname: "/admin/waitlist" }).action).toBe("pass");
-    expect(prelaunchDecision({ ...base, host, pathname: "/meals" }).action).toBe("rewrite-coming-soon");
+    // Main-site-only pages 404 on the waitlist host (#55), no soft-404 landing.
+    expect(prelaunchDecision({ ...base, host, pathname: "/meals" }).action).toBe("not-found");
+    expect(prelaunchDecision({ ...base, host, pathname: "/" }).action).toBe("rewrite-coming-soon");
   });
 
   it("redirects main-host reserve to waitlist host keeping UTMs, admin passes", () => {
