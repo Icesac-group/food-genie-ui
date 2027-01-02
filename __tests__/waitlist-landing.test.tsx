@@ -61,10 +61,11 @@ describe("waitlist landing content", () => {
     expect(screen.getAllByText(/launching this spring in Toronto/i).length).toBeGreaterThan(0);
 
     // Meal strip carousel on the main page: popup dishes first, hidden
-    // meals present in the strip for auto-scroll to reveal.
+    // meals present in the strip. The list is duplicated for the seamless
+    // infinite loop, so each dish appears twice.
     expect(screen.getByTestId("meal-strip-carousel")).toBeInTheDocument();
     for (const dish of ["Ewedu Soup", "Okpa", "Beans and Yam", "Bitterleaf Soup", "Jollof Rice", "Egusi Soup", "Afang Soup"]) {
-      expect(screen.getByText(dish)).toBeInTheDocument();
+      expect(screen.getAllByText(dish)).toHaveLength(2);
     }
 
     // What FoodGenie is + promise
