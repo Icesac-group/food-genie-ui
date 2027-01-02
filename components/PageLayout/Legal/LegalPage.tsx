@@ -15,7 +15,7 @@ export default function LegalPage({ title, intro, sections }: { title: string; i
             </div>
           ))}
         </div>
-        <p className="font-campton text-[#6B6B6B] text-sm mt-12">Questions? Email <a className="text-[#FF7C36] underline" href="mailto:order@foodgenie.ca">order@foodgenie.ca</a>.</p>
+        <p className="font-campton text-[#6B6B6B] text-sm mt-12">Questions? Email <a className="text-[#FF7C36] underline" href="mailto:order@foodgeniemeals.ca">order@foodgeniemeals.ca</a>.</p>
       </div>
     </section>
   );

@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 };
 
 /**
- * Public pre-launch landing, served on waitlist.foodgenie.ca (middleware
+ * Public pre-launch landing, served on waitlist.foodgeniemeals.ca (middleware
  * rewrites that host here) and at /coming-soon on the main domain.
  * Deliberately outside the (web) layout: no main-site nav while gated.
  */
@@ -51,7 +51,7 @@ export default function ComingSoonPage() {
           <a className="underline" href="/terms">Terms</a>
           {" · "}
           <a className="underline" href="/contact">Contact</a>
-          <p className="mt-2">Fresh Nigerian Meals in Toronto · order@foodgenie.ca</p>
+          <p className="mt-2">Fresh Nigerian Meals in Toronto · order@foodgeniemeals.ca</p>
         </footer>
       </div>
     </main>

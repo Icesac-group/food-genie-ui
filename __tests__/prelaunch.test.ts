@@ -7,7 +7,7 @@ import {
 
 const env = {
   PRELAUNCH_MODE: "true",
-  WAITLIST_HOST: "waitlist.foodgenie.ca",
+  WAITLIST_HOST: "waitlist.foodgeniemeals.ca",
   PREVIEW_PASSWORD: "spring-preview",
 };
 const base = {
@@ -24,7 +24,7 @@ describe("prelaunch gating", () => {
     expect(prelaunchEnabled({ PRELAUNCH_MODE: "false" })).toBe(false);
     expect(prelaunchEnabled(env)).toBe(true);
     expect(
-      prelaunchDecision({ ...base, host: "foodgenie.ca", env: {} }).action
+      prelaunchDecision({ ...base, host: "foodgeniemeals.ca", env: {} }).action
     ).toBe("pass");
   });
 
@@ -32,35 +32,35 @@ describe("prelaunch gating", () => {
     expect(
       prelaunchDecision({
         ...base,
-        host: "foodgenie.ca",
+        host: "foodgeniemeals.ca",
         search: "?utm_source=ig&utm_medium=social",
       })
     ).toEqual({
       action: "redirect-waitlist",
-      url: "https://waitlist.foodgenie.ca/?utm_source=ig&utm_medium=social",
+      url: "https://waitlist.foodgeniemeals.ca/?utm_source=ig&utm_medium=social",
     });
     expect(
-      prelaunchDecision({ ...base, host: "www.foodgenie.ca", pathname: "/meals" })
+      prelaunchDecision({ ...base, host: "www.foodgeniemeals.ca", pathname: "/meals" })
         .action
     ).toBe("redirect-waitlist");
   });
 
   it("serves the landing on the waitlist host and legal pages pass", () => {
-    expect(isWaitlistHost("waitlist.foodgenie.ca:443", env)).toBe(true);
+    expect(isWaitlistHost("waitlist.foodgeniemeals.ca:443", env)).toBe(true);
     expect(
-      prelaunchDecision({ ...base, host: "waitlist.foodgenie.ca", pathname: "/" })
+      prelaunchDecision({ ...base, host: "waitlist.foodgeniemeals.ca", pathname: "/" })
         .action
     ).toBe("rewrite-coming-soon");
     expect(
       prelaunchDecision({
         ...base,
-        host: "waitlist.foodgenie.ca",
+        host: "waitlist.foodgeniemeals.ca",
         pathname: "/subscribe",
       }).action
     ).toBe("rewrite-coming-soon");
     for (const p of ["/coming-soon", "/privacy", "/terms", "/cookies"]) {
       expect(
-        prelaunchDecision({ ...base, host: "waitlist.foodgenie.ca", pathname: p })
+        prelaunchDecision({ ...base, host: "waitlist.foodgeniemeals.ca", pathname: p })
           .action
       ).toBe("pass");
     }
@@ -68,11 +68,11 @@ describe("prelaunch gating", () => {
 
   it("signed-in and preview-cookie holders bypass on the main domain", () => {
     expect(
-      prelaunchDecision({ ...base, host: "foodgenie.ca", hasAccessToken: true })
+      prelaunchDecision({ ...base, host: "foodgeniemeals.ca", hasAccessToken: true })
         .action
     ).toBe("pass");
     expect(
-      prelaunchDecision({ ...base, host: "foodgenie.ca", hasPreviewCookie: true })
+      prelaunchDecision({ ...base, host: "foodgeniemeals.ca", hasPreviewCookie: true })
         .action
     ).toBe("pass");
   });
@@ -81,7 +81,7 @@ describe("prelaunch gating", () => {
     expect(
       prelaunchDecision({
         ...base,
-        host: "foodgenie.ca",
+        host: "foodgeniemeals.ca",
         pathname: "/api/proxy/waitlist",
       }).action
     ).toBe("pass");

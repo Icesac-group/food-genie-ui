@@ -3,7 +3,7 @@
  *
  * Env flags (set in Vercel, then redeploy):
  *   PRELAUNCH_MODE=true            gate the main site until launch
- *   WAITLIST_HOST=waitlist.foodgenie.ca   public waitlist subdomain
+ *   WAITLIST_HOST=waitlist.foodgeniemeals.ca   public waitlist subdomain
  *   PREVIEW_PASSWORD=<secret>      team preview bypass via /coming-soon?preview=…
  *                                  (or the form on the coming-soon page)
  *
@@ -28,7 +28,7 @@ export function prelaunchEnabled(env: PrelaunchEnv): boolean {
 }
 
 export function waitlistHost(env: PrelaunchEnv): string {
-  return (env.WAITLIST_HOST ?? "waitlist.foodgenie.ca")
+  return (env.WAITLIST_HOST ?? "waitlist.foodgeniemeals.ca")
     .trim()
     .toLowerCase()
     .replace(/^https?:\/\//, "")
