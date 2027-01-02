@@ -1,6 +1,7 @@
 "use client";
 import React, { useEffect, useState } from "react";
-import { getWeeklyMenuMeals } from "@/lib/data/mealsData";
+import { getCurrentWeeklyMenu, Meal } from "@/lib/data/mealsData";
+import { MealPrice, SpecialBadge } from "@/components/PageLayout/WeeklyMenu/SpecialBadge";
 import Image from "next/image";
 import { images } from "@/public/images/images";
 import { Button } from "@/components/ui/button";
@@ -14,17 +15,29 @@ const WeeklyMenu = () => {
   // Replace with your actual images
   const { FoodMenu } = images();
 
-  // Titles come from GET /weekly-menu/current; static titles are only a
-  // pre-load placeholder until the API responds.
-  const [menuItems, setMenuItems] = useState([
+  // Meals come from the published weekly menu (GET /weekly-menu/current),
+  // specials merged in; static titles are only a pre-load placeholder.
+  const [menuTitle, setMenuTitle] = useState<string | null>(null);
+  const [menuItems, setMenuItems] = useState<{ title: string; image: any; meal?: Meal }[]>([
     { title: "Jollof Rice with Grilled Chicken", image: FoodMenu },
     { title: "Egusi Soup with Pounded Yam", image: FoodMenu },
     { title: "Afang Soup with Fufu", image: FoodMenu },
   ]);
   useEffect(() => {
-    getWeeklyMenuMeals()
-      .then((meals) => {
-        if (meals.length) setMenuItems(meals.slice(0, 5).map((m) => ({ title: m.name, image: FoodMenu })));
+    getCurrentWeeklyMenu()
+      .then(({ menu, meals }) => {
+        if (menu.title) setMenuTitle(menu.title);
+        if (meals.length) {
+          setMenuItems(
+            meals.slice(0, 5).map((m) => ({
+              title: m.name,
+              // Only https meal images go through next/image; else placeholder.
+              image: m.image?.startsWith("https://") ? m.image : FoodMenu,
+              meal: m,
+            }))
+          );
+          setCurrentSlide(0);
+        }
       })
       .catch(() => {});
   }, []);
@@ -120,6 +133,7 @@ const WeeklyMenu = () => {
                 On the Menu This Week
               </h2>
               <p className="font-campton text-[#9B9B9B] text-sm md:text-base leading-relaxed max-w-lg">
+                {menuTitle ? `${menuTitle} — ` : ""}
                 Choose from a variety of authentic Nigerian dishes. Place a
                 one-time order and enjoy the same freshness our subscribers love
               </p>
@@ -130,6 +144,12 @@ const WeeklyMenu = () => {
               <p aria-live="polite" className="font-campton text-[#222021] text-base md:text-lg font-medium">
                 {menuItems[currentSlide].title}
               </p>
+              {menuItems[currentSlide].meal && (
+                <p className="font-campton text-[#FF7C36] text-base md:text-lg font-semibold mt-1 flex items-center gap-3">
+                  <MealPrice meal={menuItems[currentSlide].meal!} originalClassName="text-sm md:text-base" />
+                  <SpecialBadge meal={menuItems[currentSlide].meal!} />
+                </p>
+              )}
             </div>
 
             {/* Browse Button */}
@@ -155,6 +175,9 @@ const WeeklyMenu = () => {
               className="object-cover transition-opacity duration-500"
               priority
             />
+            {menuItems[currentSlide].meal?.special && (
+              <SpecialBadge meal={menuItems[currentSlide].meal!} className="absolute top-4 left-4" />
+            )}
           </div>
 
           <div className="mx-auto w-[257px] lg:hidden">{renderControls()}</div>

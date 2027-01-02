@@ -8,6 +8,7 @@ import OrderSummary from "@/components/PageLayout/OrderSummary/OrderSummary";
 import SearchFilter from "./SearchFilter";
 import Pagination from "./Pagination";
 import { getMeals, getWeeklyMenuMeals, Meal } from "@/lib/data/mealsData";
+import { MealPrice, SpecialBadge } from "@/components/PageLayout/WeeklyMenu/SpecialBadge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -154,17 +155,18 @@ const Meals = ({ source = "all" }: { source?: "all" | "weekly" }) => {
                 <div className="p-4 flex flex-col h-full">
                   <div className="relative h-48 w-full mb-2 overflow-hidden rounded-lg">
                     <Image
-                      src={FoodMenu}
+                      src={meal.image?.startsWith("https://") ? meal.image : FoodMenu}
                       alt={meal.name}
                       fill
                       className="object-cover group-hover:scale-105 transition-transform duration-300"
                     />
+                    {meal.special && <SpecialBadge meal={meal} className="absolute top-2 left-2" />}
                   </div>
                   <h3 className="font-recoleta text-[#222021] text-base font-medium line-clamp-1">
                     {meal.name}
                   </h3>
                   <p className="font-campton text-[#4A4A4A] text-sm font-normal mb-3">
-                    ${(meal.price / 100).toFixed(2)}
+                    <MealPrice meal={meal} />
                   </p>
                   <p className="font-campton text-[#868686] text-sm leading-relaxed line-clamp-2 mt-auto">
                     {meal.description}
@@ -229,8 +231,9 @@ const Meals = ({ source = "all" }: { source?: "all" | "weekly" }) => {
                 <h2 className="font-recoleta text-[#222021] text-2xl font-medium mb-1">
                   {selectedMeal.name}
                 </h2>
-                <p className="font-campton text-[#FF7C36] text-xl font-semibold">
-                  ${(selectedMeal.price / 100).toFixed(2)}
+                <p className="font-campton text-[#FF7C36] text-xl font-semibold flex items-center gap-3">
+                  <MealPrice meal={selectedMeal} originalClassName="text-base" />
+                  <SpecialBadge meal={selectedMeal} />
                 </p>
               </div>
 
