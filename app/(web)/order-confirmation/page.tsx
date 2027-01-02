@@ -46,6 +46,16 @@ export default function OrderConfirmationPage() {
             If you just placed an order, it has been received. Check your email for updates, or build a new week below.
           </p>
         )}
+        {confirmation?.guest && confirmation.orderId && (
+          <p className="font-campton text-[#868686] text-sm mb-8">
+            Keep your full order id <span className="font-semibold text-[#222021] break-all">{confirmation.orderId}</span> and
+            check your order anytime at{" "}
+            <Link href={`/order-lookup?orderId=${encodeURIComponent(confirmation.orderId)}${confirmation.email ? `&email=${encodeURIComponent(confirmation.email)}` : ""}`} className="text-[#FF7C36] underline">
+              order lookup
+            </Link>{" "}
+            with the email you used at checkout.
+          </p>
+        )}
         <div className="flex flex-col sm:flex-row gap-3 justify-center">
           <Link href="/subscribe"><Button className="bg-[#FF7C36] hover:bg-[#FF6B1F] text-white font-campton py-6 px-8">Build Your Week</Button></Link>
           <Link href="/home"><Button variant="outline" className="font-campton py-6 px-8">Back to Home</Button></Link>

@@ -25,3 +25,12 @@ export async function payForOrder(orderId: string, body: {
     method: "POST", body: JSON.stringify(body),
   }));
 }
+
+/** Guest card payment: guestToken from POST /orders/guest authorises the charge. Amount is the server order total, never sent. */
+export async function payForGuestOrder(orderId: string, body: {
+  sourceId: string; guestToken: string; verificationToken?: string;
+}) {
+  return unwrap(await http(`/payments/guest/orders/${encodeURIComponent(orderId)}`, {
+    method: "POST", body: JSON.stringify(body),
+  }));
+}

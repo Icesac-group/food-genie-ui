@@ -29,6 +29,7 @@ export interface Meal {
   category: string;
   description: string;
   ingredients: string[];
+  allergens?: string[];
   _id: string;
   id?: string;
   image?: string;
@@ -47,6 +48,13 @@ export function normalizeMeal(raw: any): Meal {
     price: typeof raw?.price === "number" ? raw.price : 0,
     category: typeof raw?.category === "string" ? raw.category : raw?.category?.name ?? "Light Meals",
     ingredients: Array.isArray(raw?.ingredients) ? raw.ingredients : [],
+    // Only present when the API provides it; absent stays undefined so the UI
+    // never claims a meal is allergen-free by omission.
+    allergens: Array.isArray(raw?.allergens)
+      ? raw.allergens.filter((a: any) => typeof a === "string" && a.trim())
+      : typeof raw?.allergens === "string" && raw.allergens.trim()
+        ? raw.allergens.split(",").map((a: string) => a.trim()).filter(Boolean)
+        : undefined,
     image: raw?.image ?? raw?.imageUrl ?? undefined,
     availability: (raw?.availability ?? raw?.isAvailable) !== false,
     preparationTime: raw?.preparationTime,

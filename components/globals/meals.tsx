@@ -21,6 +21,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import FavouriteButton from "@/components/favourites/FavouriteButton";
 import { mealImageFor } from "@/lib/meal-images";
+import MealAllergens from "@/components/PageLayout/Meals/MealAllergens";
 
 const ITEMS_PER_PAGE = 8;
 
@@ -174,6 +175,7 @@ const Meals = ({ source = "all" }: { source?: "all" | "weekly" }) => {
                   <p className="font-campton text-[#868686] text-sm leading-relaxed line-clamp-2 mt-auto">
                     {meal.description}
                   </p>
+                  <MealAllergens allergens={meal.allergens} compact />
                 </div>
               </div>
             ))}
@@ -253,24 +255,8 @@ const Meals = ({ source = "all" }: { source?: "all" | "weekly" }) => {
                 </p>
               </div>
 
-              {/* Ingredients */}
-              {selectedMeal.ingredients && selectedMeal.ingredients.length > 0 && (
-                <div>
-                  <h3 className="font-campton text-[#222021] text-sm font-semibold mb-2">
-                    Ingredients
-                  </h3>
-                  <div className="flex flex-wrap gap-2">
-                    {selectedMeal.ingredients.map((ingredient, idx) => (
-                      <span
-                        key={idx}
-                        className="px-3 py-1 bg-[#FFF9F0] text-[#FF7C36] rounded-full font-campton text-xs font-medium border border-[#FFE5B4]"
-                      >
-                        {ingredient}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
+              {/* Ingredients, allergens, cross-contact note */}
+              <MealAllergens allergens={selectedMeal.allergens} ingredients={selectedMeal.ingredients} />
 
               {/* Quantity */}
               <div>

@@ -29,6 +29,7 @@ const publicRoutes = [
   "/meals/*",
   "/subscribe",
   "/order-confirmation",
+  "/order-lookup",
   "/coming-soon",
   "/first-chop",
 ];

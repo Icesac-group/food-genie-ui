@@ -57,8 +57,13 @@ function loadSquareScript(): Promise<any> {
  * Square Web Payments SDK card element + saved-card picker.
  * Card numbers are typed into Square's iframe, never into FoodGenie state.
  */
-const SquarePaymentSection = forwardRef<SquarePaymentHandle, { idPrefix?: string }>(
-  function SquarePaymentSection({ idPrefix = "sq" }, ref) {
+const SquarePaymentSection = forwardRef<
+  SquarePaymentHandle,
+  { idPrefix?: string; allowSaveCard?: boolean }
+>(
+  // allowSaveCard=false for guest checkout: no saved-card list, no save
+  // checkbox - saved cards belong to accounts.
+  function SquarePaymentSection({ idPrefix = "sq", allowSaveCard = true }, ref) {
     const containerRef = useRef<HTMLDivElement>(null);
     const cardRef = useRef<any>(null);
     const paymentsRef = useRef<any>(null);
@@ -98,14 +103,14 @@ const SquarePaymentSection = forwardRef<SquarePaymentHandle, { idPrefix?: string
     }, []);
 
     useEffect(() => {
-      if (!getAccessToken()) return;
+      if (!allowSaveCard || !getAccessToken()) return;
       listSavedCards()
         .then((cards) => {
           setSavedCards(cards);
           if (cards.length) setChoice(cards[0].id);
         })
         .catch(() => {});
-    }, []);
+    }, [allowSaveCard]);
 
     useImperativeHandle(ref, () => ({
       isConfigured: squareConfigured,
@@ -113,13 +118,13 @@ const SquarePaymentSection = forwardRef<SquarePaymentHandle, { idPrefix?: string
         if (!squareConfigured) {
           throw new Error("Card payments are not set up yet. Please choose cash or try again later.");
         }
-        if (choice !== "new") return { savedCardId: choice };
+        if (allowSaveCard && choice !== "new") return { savedCardId: choice };
         if (!cardRef.current || !ready) throw new Error("Secure card form is still loading, please wait a moment.");
         const result = await cardRef.current.tokenize();
         if (result.status !== "OK") {
           throw new Error(result.errors?.[0]?.message || "Please check your card details.");
         }
-        return { sourceId: result.token, saveCard };
+        return { sourceId: result.token, saveCard: allowSaveCard ? saveCard : false };
       },
     }));
 
@@ -147,7 +152,7 @@ const SquarePaymentSection = forwardRef<SquarePaymentHandle, { idPrefix?: string
 
     return (
       <div className="space-y-4">
-        {savedCards.length > 0 && (
+        {allowSaveCard && savedCards.length > 0 && (
           <RadioGroup value={choice} onValueChange={setChoice} className="space-y-2">
             {savedCards.map((c) => (
               <div key={c.id} className="flex items-center gap-2 p-3 border border-[#E0E0E0] rounded-lg">
@@ -182,6 +187,7 @@ const SquarePaymentSection = forwardRef<SquarePaymentHandle, { idPrefix?: string
               {loadError && <p className="font-campton text-xs text-red-500 mt-1">{loadError}</p>}
               <p className="font-campton text-xs text-[#868686] mt-1">{squarePostalHint(IS_PROD)}</p>
             </div>
+            {allowSaveCard && (
             <label className="flex items-start gap-2 cursor-pointer">
               <input type="checkbox" checked={saveCard} onChange={(e) => setSaveCard(e.target.checked)}
                 className="mt-1 h-4 w-4 min-h-0 shrink-0 accent-[#FF7C36]" />
@@ -190,6 +196,7 @@ const SquarePaymentSection = forwardRef<SquarePaymentHandle, { idPrefix?: string
                 brand and last 4 digits; you can remove it anytime.
               </span>
             </label>
+            )}
           </>
         )}
         <div className="flex items-center gap-2 text-[#868686] text-xs font-campton">
