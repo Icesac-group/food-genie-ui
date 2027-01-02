@@ -3,8 +3,8 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Camera, CameraOff, CheckCircle2, MapPin, Phone, ScanLine } from "lucide-react";
 import {
-  DispatchResult, customerLabel, dispatchOrder, errorMessage, extractDispatchCode,
-  formatDateTime, parseAddress,
+  DispatchResult, DispatchStage, advanceDispatchStage, customerLabel, errorMessage,
+  extractDispatchCode, formatDateTime, parseAddress, statusLabel,
 } from "@/lib/api/admin";
 import {
   AdminCard, AdminPageHeader, StatusBadge,
@@ -22,6 +22,12 @@ const NOTIFICATION_CLASSES: Record<string, string> = {
 
 export default function AdminDispatchPage() {
   const [code, setCode] = useState("");
+  const [stage, setStage] = useState<DispatchStage>("packed");
+  const [driverName, setDriverName] = useState("");
+  const [driverPhone, setDriverPhone] = useState("");
+  const [driverVehicle, setDriverVehicle] = useState("");
+  const [eta, setEta] = useState("");
+  const [dispatchNotes, setDispatchNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<DispatchResult | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -57,19 +63,35 @@ export default function AdminDispatchPage() {
       setError("Enter the order code from the label.");
       return;
     }
+    if (stage === "dispatched" && (!driverName.trim() || !driverPhone.trim())) {
+      setError("Add the driver name and phone before dispatching.");
+      return;
+    }
     setSubmitting(true);
     setError(null);
     setResult(null);
     try {
-      setResult(await dispatchOrder(trimmed));
-      setCode("");
+      const res = await advanceDispatchStage(trimmed, stage, {
+        driverName,
+        driverPhone,
+        driverVehicle,
+        eta: eta ? new Date(eta).toISOString() : undefined,
+        notes: dispatchNotes,
+      });
+      setResult(res);
+      if (stage === "packed") setStage("picked_up");
+      else if (stage === "picked_up") setStage("dispatched");
+      else {
+        setCode("");
+        setStage("packed");
+      }
     } catch (err) {
       setError(errorMessage(err));
     } finally {
       setSubmitting(false);
       inputRef.current?.focus();
     }
-  }, []);
+  }, [stage, driverName, driverPhone, driverVehicle, eta, dispatchNotes]);
 
   const startScanning = async () => {
     setScanError(null);
@@ -95,8 +117,7 @@ export default function AdminDispatchPage() {
           if (codes.length > 0 && codes[0].rawValue) {
             const scanned = extractDispatchCode(codes[0].rawValue);
             stopScanning();
-            setCode(scanned);
-            submit(scanned);
+            setCode(scanned); // Fill only: admin confirms stage/details before updating.
             return;
           }
         } catch { /* frame not ready — keep scanning */ }
@@ -116,14 +137,35 @@ export default function AdminDispatchPage() {
     <div className="max-w-2xl">
       <AdminPageHeader
         title="Dispatch"
-        description="Scan the label QR or type the order code to send it out for delivery"
+        description="Packed, then picked up, then dispatched with driver details, then delivered"
       />
 
       <AdminCard className="p-5 mb-5">
         <form
           onSubmit={(e) => { e.preventDefault(); submit(code); }}
-          className="flex flex-col sm:flex-row gap-3"
+          className="space-y-4"
         >
+          <div className="grid grid-cols-3 gap-2" role="group" aria-label="Dispatch stage">
+            {([
+              ["packed", "1. Packed"],
+              ["picked_up", "2. Picked up"],
+              ["dispatched", "3. Dispatched"],
+            ] as [DispatchStage, string][]).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                onClick={() => setStage(value)}
+                aria-pressed={stage === value}
+                className={`min-h-0 rounded-2xl border px-3 py-2.5 font-campton text-sm font-semibold cursor-pointer ${
+                  stage === value
+                    ? "bg-[#222021] text-white border-[#222021]"
+                    : "bg-white text-[#222021] border-[#E8D9C8] hover:border-[#FF7C36]"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
           <input
             ref={inputRef}
             value={code}
@@ -132,15 +174,44 @@ export default function AdminDispatchPage() {
             aria-label="Order short code"
             autoComplete="off"
             autoCapitalize="characters"
-            className="flex-1 font-mono font-bold tracking-[0.2em] text-2xl text-center uppercase bg-white border-2 border-[#E8D9C8] rounded-2xl px-4 py-3 text-[#222021] placeholder:text-[#D8C7B4] focus:outline-none focus:border-[#FF7C36] focus:ring-2 focus:ring-[#FF7C36]/20"
+            className="w-full font-mono font-bold tracking-[0.2em] text-2xl text-center uppercase bg-white border-2 border-[#E8D9C8] rounded-2xl px-4 py-3 text-[#222021] placeholder:text-[#D8C7B4] focus:outline-none focus:border-[#FF7C36] focus:ring-2 focus:ring-[#FF7C36]/20"
           />
+          {stage === "dispatched" && (
+            <fieldset className="rounded-2xl border border-[#F0E2D4] bg-[#FFF9F0] p-4 space-y-3">
+              <legend className="font-campton text-sm font-semibold text-[#222021] px-1">
+                Dispatch details
+              </legend>
+              <div className="grid sm:grid-cols-2 gap-3">
+                <label className="font-campton text-sm text-[#222021]">
+                  Driver name *
+                  <input value={driverName} onChange={(e) => setDriverName(e.target.value)} required placeholder="Driver name" className="mt-1 w-full rounded-xl border border-[#E8D9C8] bg-white px-3 py-2.5 focus:outline-none focus:border-[#FF7C36]" />
+                </label>
+                <label className="font-campton text-sm text-[#222021]">
+                  Driver phone *
+                  <input value={driverPhone} onChange={(e) => setDriverPhone(e.target.value)} required type="tel" placeholder="416-555-0100" className="mt-1 w-full rounded-xl border border-[#E8D9C8] bg-white px-3 py-2.5 focus:outline-none focus:border-[#FF7C36]" />
+                </label>
+                <label className="font-campton text-sm text-[#222021]">
+                  Vehicle
+                  <input value={driverVehicle} onChange={(e) => setDriverVehicle(e.target.value)} placeholder="Grey Corolla, plate" className="mt-1 w-full rounded-xl border border-[#E8D9C8] bg-white px-3 py-2.5 focus:outline-none focus:border-[#FF7C36]" />
+                </label>
+                <label className="font-campton text-sm text-[#222021]">
+                  ETA
+                  <input value={eta} onChange={(e) => setEta(e.target.value)} type="datetime-local" className="mt-1 w-full rounded-xl border border-[#E8D9C8] bg-white px-3 py-2.5 focus:outline-none focus:border-[#FF7C36]" />
+                </label>
+              </div>
+              <label className="block font-campton text-sm text-[#222021]">
+                Notes
+                <textarea value={dispatchNotes} onChange={(e) => setDispatchNotes(e.target.value)} rows={2} placeholder="Call on arrival, buzzer, gate code" className="mt-1 w-full rounded-xl border border-[#E8D9C8] bg-white px-3 py-2.5 focus:outline-none focus:border-[#FF7C36]" />
+              </label>
+            </fieldset>
+          )}
           <button
             type="submit"
-            disabled={submitting || !code.trim()}
-            className="min-h-0 inline-flex items-center justify-center gap-2 rounded-2xl bg-[#FF7C36] hover:bg-[#FF6B1F] text-white font-campton text-base font-semibold px-7 py-3 cursor-pointer disabled:opacity-50"
+            disabled={submitting || !code.trim() || (stage === "dispatched" && (!driverName.trim() || !driverPhone.trim()))}
+            className="min-h-0 w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-[#FF7C36] hover:bg-[#FF6B1F] text-white font-campton text-base font-semibold px-7 py-3 cursor-pointer disabled:opacity-50"
           >
             <ScanLine className="w-5 h-5" />
-            {submitting ? "Dispatching…" : "Dispatch"}
+            {submitting ? "Updating…" : stage === "packed" ? "Mark packed" : stage === "picked_up" ? "Mark picked up" : "Dispatch with these details"}
           </button>
         </form>
 
@@ -193,12 +264,16 @@ export default function AdminDispatchPage() {
             <CheckCircle2 className="w-8 h-8 text-green-500 shrink-0" />
             <div>
               <p className="font-recoleta text-[#222021] text-xl leading-tight">
-                Dispatched {order.shortCode}
+                {statusLabel(order.status)} {order.shortCode}
               </p>
               <p className="font-campton text-xs text-[#868686]">
-                {order.outForDeliveryAt
-                  ? `Out for delivery ${formatDateTime(order.outForDeliveryAt)}`
-                  : "Marked out for delivery"}
+                {order.status === "packed" && order.packedAt
+                  ? `Packed ${formatDateTime(order.packedAt)}. Next: picked up.`
+                  : order.status === "picked_up" && order.pickedUpAt
+                    ? `Picked up ${formatDateTime(order.pickedUpAt)}. Next: dispatch with driver details.`
+                    : order.dispatchedAt || order.outForDeliveryAt
+                      ? `Dispatched ${formatDateTime(order.dispatchedAt ?? order.outForDeliveryAt)}`
+                      : `Marked ${statusLabel(order.status).toLowerCase()}`}
               </p>
             </div>
             <span className="ml-auto"><StatusBadge status={order.status} /></span>
@@ -227,10 +302,16 @@ export default function AdminDispatchPage() {
               Driver:{" "}
               <span className="text-[#222021] font-medium">
                 {order.driver?.name
-                  ? `${order.driver.name}${order.driver.phone ? ` · ${order.driver.phone}` : ""}`
-                  : "Not assigned"}
+                  ? `${order.driver.name}${order.driver.phone ? ` · ${order.driver.phone}` : ""}${order.driver.vehicle ? ` · ${order.driver.vehicle}` : ""}`
+                  : "Not assigned yet"}
               </span>
             </p>
+            {order.dispatchEta && (
+              <p className="text-[#868686]">ETA: <span className="text-[#222021] font-medium">{formatDateTime(order.dispatchEta)}</span></p>
+            )}
+            {order.dispatchNotes && (
+              <p className="text-[#868686]">Dispatch notes: <span className="text-[#222021] font-medium">{order.dispatchNotes}</span></p>
+            )}
           </div>
 
           <div className="mt-4 pt-4 border-t border-[#F0E2D4]">
@@ -270,7 +351,7 @@ export default function AdminDispatchPage() {
               onClick={() => { setResult(null); inputRef.current?.focus(); }}
               className="min-h-0 p-0 font-campton text-sm text-[#868686] font-semibold hover:text-[#222021] cursor-pointer"
             >
-              Dispatch another
+              Update another order
             </button>
           </div>
         </AdminCard>
