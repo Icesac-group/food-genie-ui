@@ -270,7 +270,7 @@ export default function ComingSoonPage() {
       </section>
 
       {/* Main-site footer, its banner button opens the same modal */}
-      <Footer waitlistCta="modal" />
+      <Footer waitlistCta="modal" variant="waitlist" />
     </main>
   );
 }
