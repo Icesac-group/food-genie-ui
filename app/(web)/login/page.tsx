@@ -31,7 +31,8 @@ export default function LoginPage() {
     try {
       await login({ email, password });
       toast.success("Logged in successfully!");
-      router.push("/meals");
+      const next = new URLSearchParams(window.location.search).get("next");
+      router.push(next && next.startsWith("/") && !next.startsWith("//") ? next : "/meals");
     } catch {
       toast.error("Login failed. Check your email and password.");
     } finally {

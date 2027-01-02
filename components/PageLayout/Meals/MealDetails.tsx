@@ -19,6 +19,7 @@ import { useDeliveryStore } from "@/store/deliveryStore";
 import DeliveryAddressModal from "@/components/PageLayout/WeeklyMenu/Modal/DeliveryAddressModal";
 import OrderSummary from "../OrderSummary/OrderSummary";
 import { toast } from "sonner";
+import FavouriteButton from "@/components/favourites/FavouriteButton";
 
 interface MealDetailsProps {
   mealId: string;
@@ -129,9 +130,12 @@ interface MealDetailsProps {
               <p className="font-calligraffitti text-[#FF7C36] text-lg">
                 Your Order
               </p>
-              <h1 className="font-recoleta text-[#222021] text-xl md:text-3xl font-normal mb-1">
-                {meal.name}
-              </h1>
+              <div className="flex items-start justify-between gap-4">
+                <h1 className="font-recoleta text-[#222021] text-xl md:text-3xl font-normal mb-1">
+                  {meal.name}
+                </h1>
+                <FavouriteButton mealId={meal._id} mealName={meal.name} />
+              </div>
               {meal.subtitle && (
                 <p className="font-campton text-[#4A4A4A] text-lg mb-2">
                   {meal.subtitle}
