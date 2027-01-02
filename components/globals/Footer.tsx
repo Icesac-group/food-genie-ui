@@ -23,8 +23,8 @@ const Footer = () => {
   ];
 
   const companyLinks = [
-    { label: "About Us", href: "/about" },
-    { label: "Our Story", href: "/story" },
+    { label: "About Us", href: "/about-us" },
+    { label: "Our Story", href: "/about-us#our-story" },
     { label: "Careers", href: "/careers" },
     { label: "Contact Us", href: "/contact" },
     { label: "FAQs", href: "/faqs" },
@@ -280,7 +280,7 @@ const Footer = () => {
           {/* Bottom Bar */}
           <div className="border-t border-white/10 pt-6">
             <p className="font-campton text-white/50 text-xs md:text-sm text-center">
-              © 2025 FoodGenie. Fresh Nigerian Meals in Toronto |{" "}
+              © {new Date().getFullYear()} FoodGenie. Fresh Nigerian Meals in Toronto |{" "}
               <a
                 href="mailto:order@foodgenie.ca"
                 className="hover:text-white transition-colors"
