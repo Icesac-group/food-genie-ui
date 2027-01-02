@@ -13,7 +13,6 @@ const publicRoutes = [
   "/meals/*",
   "/subscribe",
   "/order-confirmation",
-  "/admin/settings",
 ];
 
 const normalizePath = (path: string) => path.replace(/\/$/, "");
@@ -26,6 +25,14 @@ function isPublic(pathname: string): boolean {
 
   // Check if it matches /meals/:id pattern (any alphanumeric ID including MongoDB ObjectIds)
   if (pathname.match(/^\/meals\/[a-zA-Z0-9]+$/)) {
+    return true;
+  }
+
+  // Admin routes render their own guard (app/(web)/admin/layout.tsx): signed-out
+  // or non-admin visitors get a blocked screen with a login link and no admin
+  // data is fetched. The backend still verifies the JWT role on every admin
+  // endpoint, so letting the shell render here exposes nothing.
+  if (pathname === "/admin" || pathname.startsWith("/admin/")) {
     return true;
   }
 
