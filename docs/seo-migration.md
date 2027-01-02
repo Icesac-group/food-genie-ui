@@ -128,3 +128,21 @@ Console and write the next page from real impressions, not guesses.
 - [ ] order@foodgeniemeals.ca mailbox exists before it is published in
       structured data and footer (Register.ca showed no email service
       on 2027-01-01).
+
+
+## Waitlist indexable pre-launch (approved Jan 1 2027)
+
+- `waitlist.foodgeniemeals.ca` is indexable while `PRELAUNCH_MODE=true`:
+  robots allow (private paths still disallowed), sitemap lists only the
+  landing, landing metadata is index/follow with canonical
+  `https://waitlist.foodgeniemeals.ca/`, and no `X-Robots-Tag: noindex`
+  header is sent on that host.
+- Main domain stays gated + noindex: public visitors redirect to the
+  waitlist host, robots disallow all, sitemap empty.
+- Submit `https://waitlist.foodgeniemeals.ca/sitemap.xml` in Search Console
+  pre-launch; submit the main sitemap only after launch day
+  (`PRELAUNCH_MODE=false` + redeploy).
+- Coordination note: PR #34 gating merged into the waitlist branch, not
+  main, so gating + this indexing change land together in the follow-up PR
+  from main. PR #35 SEO is already in main; middleware matcher keeps the
+  robots/sitemap/OG exclusions from #35.
