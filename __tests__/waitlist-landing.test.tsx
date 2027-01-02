@@ -2,7 +2,7 @@
  * @jest-environment jsdom
  */
 import React from "react";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import ComingSoonPage from "@/app/coming-soon/page";
 
 jest.mock("next/navigation", () => ({
@@ -13,6 +13,7 @@ jest.mock("@/public/images/images", () => ({
   images: () => ({
     homeHero: "hero.jpg", FoodMenu: "food.jpg", buildMenuImg: "build.jpg",
     choosePlanImg: "choose.jpg", cookDeliverImg: "cook.jpg",
+    LogoName: "logo.png",
   }),
 }));
 jest.mock("next/image", () => ({
@@ -50,7 +51,6 @@ describe("waitlist landing content", () => {
           ],
         });
       }
-      // Meals endpoint: empty keeps the popup carousel dishes.
       return jsonResponse({ success: true, data: [] });
     });
   });
@@ -59,7 +59,13 @@ describe("waitlist landing content", () => {
     render(<ComingSoonPage />);
 
     expect(screen.getAllByText(/launching this spring in Toronto/i).length).toBeGreaterThan(0);
-    expect(screen.getByRole("button", { name: /join the waitlist/i })).toBeInTheDocument();
+
+    // Meal strip carousel on the main page: popup dishes first, hidden
+    // meals present in the strip for auto-scroll to reveal.
+    expect(screen.getByTestId("meal-strip-carousel")).toBeInTheDocument();
+    for (const dish of ["Ewedu Soup", "Okpa", "Beans and Yam", "Bitterleaf Soup", "Jollof Rice", "Egusi Soup", "Afang Soup"]) {
+      expect(screen.getByText(dish)).toBeInTheDocument();
+    }
 
     // What FoodGenie is + promise
     expect(screen.getByRole("heading", { name: /what is foodgenie/i })).toBeInTheDocument();
@@ -78,11 +84,39 @@ describe("waitlist landing content", () => {
     expect(screen.getByText("Community")).toBeInTheDocument();
     expect(screen.getByText("Culture")).toBeInTheDocument();
 
-    // FAQs from the FAQ API
+    // FAQs from the exact main-site FAQ component/API
     expect(await screen.findByText("When does FoodGenie launch?")).toBeInTheDocument();
 
-    // Legal links stay on the landing
-    expect(screen.getAllByRole("link", { name: /privacy/i }).at(-1)).toHaveAttribute("href", "/privacy");
-    expect(screen.getAllByRole("link", { name: /terms/i }).at(-1)).toHaveAttribute("href", "/terms");
+    // Main-site footer is on the page, with its legal links
+    expect(screen.getAllByRole("link", { name: /privacy policy/i }).at(-1)).toHaveAttribute("href", "/privacy");
+    expect(screen.getAllByRole("link", { name: /terms & conditions/i }).at(-1)).toHaveAttribute("href", "/terms");
+    expect(screen.getByText(/fresh nigerian meals in toronto/i)).toBeInTheDocument();
+  });
+
+  it("every Join the waitlist button opens the modal overlay with the form only", () => {
+    render(<ComingSoonPage />);
+
+    const buttons = screen.getAllByRole("button", { name: /join the waitlist/i });
+    // Hero, How It Works, final CTA and footer banner.
+    expect(buttons.length).toBeGreaterThanOrEqual(4);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    fireEvent.click(buttons[0]);
+    const dialog = screen.getByRole("dialog");
+    expect(dialog).toHaveAttribute("aria-modal", "true");
+    // Form inside the modal, no carousel inside the popup.
+    expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
+    expect(dialog.querySelector('[data-testid="meal-strip-carousel"]')).toBeNull();
+
+    // Escape closes it.
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    // A different button (footer banner, last one) opens it too, and the
+    // close button dismisses it.
+    fireEvent.click(buttons[buttons.length - 1]);
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /close waitlist form/i }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 });

@@ -1,6 +1,7 @@
 "use client";
 import React from "react";
 import WaitlistForm from "@/components/PageLayout/Home/WaitlistForm";
+import WaitlistModalButton from "@/components/PageLayout/Home/WaitlistModal";
 import Image from "next/image";
 import Link from "next/link";
 import { images } from "@/public/images/images";
@@ -8,7 +9,7 @@ import { Instagram, Facebook } from "lucide-react";
 import { FaTiktok } from "react-icons/fa";
 import { RiTwitterXFill } from "react-icons/ri";
 
-const Footer = () => {
+const Footer = ({ waitlistCta = "form" }: { waitlistCta?: "form" | "modal" }) => {
   const { FoodMenu, LogoName } = images();
 
   const menuLinks = [
@@ -71,9 +72,13 @@ const Footer = () => {
                     we&apos;ll email you the moment we open.
                   </p>
 
-                  <div className="max-w-xl mx-auto [&_form]:mx-auto [&_button[type=submit]]:w-full sm:[&_button[type=submit]]:w-auto">
-                    <WaitlistForm placement="footer" tone="dark" />
-                  </div>
+                  {waitlistCta === "modal" ? (
+                    <WaitlistModalButton placement="footer" />
+                  ) : (
+                    <div className="max-w-xl mx-auto [&_form]:mx-auto [&_button[type=submit]]:w-full sm:[&_button[type=submit]]:w-auto">
+                      <WaitlistForm placement="footer" tone="dark" />
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -260,10 +265,10 @@ const Footer = () => {
             <p className="font-campton text-white/50 text-xs md:text-sm text-center">
               © {new Date().getFullYear()} FoodGenie. Fresh Nigerian Meals in Toronto |{" "}
               <a
-                href="mailto:order@foodgenie.ca"
+                href="mailto:order@foodgeniemeals.ca"
                 className="hover:text-white transition-colors"
               >
-                order@foodgenie.ca
+                order@foodgeniemeals.ca
               </a>
             </p>
           </div>

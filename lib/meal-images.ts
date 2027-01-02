@@ -39,3 +39,20 @@ export const CAROUSEL_DISHES: { title: string; image: MealImage }[] = [
   { title: "Beans and Yam", image: mealImageFor("Beans and Yam")! },
   { title: "Bitterleaf Soup", image: mealImageFor("Bitterleaf Soup")! },
 ];
+
+/**
+ * Every dish with art, for the main-page auto-scrolling meal strip on the
+ * waitlist landing: popup dishes first, then the rest of the menu, so the
+ * strip shows 4-6 at a time and scrolls to reveal the hidden meals.
+ */
+export const ALL_MEAL_DISHES: { title: string; image: MealImage }[] = [
+  ...CAROUSEL_DISHES,
+  { title: "Jollof Rice", image: mealImageFor("Jollof Rice")! },
+  { title: "Egusi Soup", image: mealImageFor("Egusi Soup")! },
+  { title: "Suya", image: mealImageFor("Suya")! },
+  { title: "Pepper Soup", image: mealImageFor("Pepper Soup")! },
+  { title: "Efo Riro", image: mealImageFor("Efo Riro")! },
+  { title: "Ofada Rice", image: mealImageFor("Ofada Rice")! },
+  { title: "Moi Moi", image: mealImageFor("Moi Moi")! },
+  { title: "Afang Soup", image: mealImageFor("Afang Soup")! },
+];
