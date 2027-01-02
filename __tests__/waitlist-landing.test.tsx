@@ -121,4 +121,46 @@ describe("waitlist landing content", () => {
     fireEvent.click(screen.getByRole("button", { name: /close waitlist form/i }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
+
+  it("footer links go somewhere real on the waitlist page", () => {
+    const { container } = render(<ComingSoonPage />);
+
+    // Main-site routes are gated pre-launch (middleware rewrites them to
+    // the top of this page), so footer links must use in-page anchors
+    // whose sections exist, or public routes (contact/legal).
+    const expected: Record<string, string> = {
+      "Browse Meals": "#join",
+      "How It Works": "#how-it-works",
+      "About Us": "#what-is-foodgenie",
+      "Our Story": "#our-story",
+      "Contact Us": "/contact",
+      FAQs: "#faqs",
+      "Privacy Policy": "/privacy",
+      "Terms & Conditions": "/terms",
+      "Cookie Policy": "/cookies",
+      "Refund Policy": "/refund",
+    };
+    for (const [label, href] of Object.entries(expected)) {
+      // Desktop + mobile footer both render each link.
+      const links = screen.getAllByRole("link", { name: label });
+      expect(links.length).toBeGreaterThanOrEqual(2);
+      for (const link of links) expect(link).toHaveAttribute("href", href);
+      if (href.startsWith("#")) {
+        expect(container.querySelector(href)).not.toBeNull();
+      }
+    }
+
+    // No dead placeholder links anywhere on the page.
+    expect(container.querySelectorAll('a[href="#"]')).toHaveLength(0);
+    // Careers has no reachable page pre-launch, so it is not in the
+    // waitlist footer.
+    expect(screen.queryByRole("link", { name: "Careers" })).not.toBeInTheDocument();
+    // Instagram points at the real account.
+    for (const link of screen.getAllByRole("link", { name: "Instagram" })) {
+      expect(link).toHaveAttribute(
+        "href",
+        "https://www.instagram.com/thefoodgenie.ca"
+      );
+    }
+  });
 });

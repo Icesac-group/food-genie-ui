@@ -111,5 +111,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: "/((?!_next/static|_next/image|favicon.ico|public|api|robots.txt|sitemap.xml|opengraph-image|twitter-image|manifest.webmanifest).*)",
+  matcher: "/((?!_next/static|_next/image|favicon.ico|icon.svg|apple-icon|public|api|robots.txt|sitemap.xml|opengraph-image|twitter-image|manifest.webmanifest).*)",
 };

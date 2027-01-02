@@ -5,25 +5,51 @@ import WaitlistModalButton from "@/components/PageLayout/Home/WaitlistModal";
 import Image from "next/image";
 import Link from "next/link";
 import { images } from "@/public/images/images";
-import { Instagram, Facebook } from "lucide-react";
-import { FaTiktok } from "react-icons/fa";
-import { RiTwitterXFill } from "react-icons/ri";
+import { Instagram } from "lucide-react";
+import { SmileMark } from "@/components/globals/BrandMarks";
 
-const Footer = ({ waitlistCta = "form" }: { waitlistCta?: "form" | "modal" }) => {
+const Footer = ({
+  waitlistCta = "form",
+  variant = "site",
+}: {
+  waitlistCta?: "form" | "modal";
+  /**
+   * "waitlist" = pre-launch landing. The main-site routes (/meals,
+   * /how-it-works, /about-us, /careers) are gated there: middleware
+   * rewrites them back to the top of the landing, so those footer links
+   * appeared broken. Point them at the matching sections already on
+   * the waitlist page instead. Contact + legal pages are public during
+   * pre-launch, so they keep their real routes.
+   */
+  variant?: "site" | "waitlist";
+}) => {
   const { FoodMenu, LogoName } = images();
+  const waitlist = variant === "waitlist";
 
-  const menuLinks = [
-    { label: "Browse Meals", href: "/meals" },
-    { label: "How It Works", href: "/how-it-works" },
-  ];
+  const menuLinks = waitlist
+    ? [
+        { label: "Browse Meals", href: "#join" },
+        { label: "How It Works", href: "#how-it-works" },
+      ]
+    : [
+        { label: "Browse Meals", href: "/meals" },
+        { label: "How It Works", href: "/how-it-works" },
+      ];
 
-  const companyLinks = [
-    { label: "About Us", href: "/about-us" },
-    { label: "Our Story", href: "/about-us#our-story" },
-    { label: "Careers", href: "/careers" },
-    { label: "Contact Us", href: "/contact" },
-    { label: "FAQs", href: "/faqs" },
-  ];
+  const companyLinks = waitlist
+    ? [
+        { label: "About Us", href: "#what-is-foodgenie" },
+        { label: "Our Story", href: "#our-story" },
+        { label: "Contact Us", href: "/contact" },
+        { label: "FAQs", href: "#faqs" },
+      ]
+    : [
+        { label: "About Us", href: "/about-us" },
+        { label: "Our Story", href: "/about-us#our-story" },
+        { label: "Careers", href: "/careers" },
+        { label: "Contact Us", href: "/contact" },
+        { label: "FAQs", href: "/faqs" },
+      ];
 
   const legalLinks = [
     { label: "Privacy Policy", href: "/privacy" },
@@ -32,11 +58,14 @@ const Footer = ({ waitlistCta = "form" }: { waitlistCta?: "form" | "modal" }) =>
     { label: "Refund Policy", href: "/refund" },
   ];
 
+  // Only accounts that actually exist. The old Facebook/TikTok/X icons
+  // linked to "#" (dead clicks); add them back with real URLs.
   const socialLinks = [
-    { icon: <Instagram className="w-5 h-5" />, href: "#", label: "Instagram" },
-    { icon: <Facebook className="w-5 h-5" />, href: "#", label: "Facebook" },
-    { icon: <FaTiktok className="w-5 h-5" />, href: "#", label: "TikTok" },
-    { icon: <RiTwitterXFill className="w-5 h-5" />, href: "#", label: "X" },
+    {
+      icon: <Instagram className="w-5 h-5" />,
+      href: "https://www.instagram.com/thefoodgenie.ca",
+      label: "Instagram",
+    },
   ];
 
   return (
@@ -92,8 +121,9 @@ const Footer = ({ waitlistCta = "form" }: { waitlistCta?: "form" | "modal" }) =>
                 alt="FoodGenie"
                 width={150}
                 height={50}
-                className="mb-6"
+                className="mb-3"
               />
+              <SmileMark className="mb-6 h-7 w-20 text-[#FF7C36]" />
               <p className="font-campton text-white/70 text-sm leading-relaxed mb-6">
                 Get set for your new routine with chef-prepared Nigerian meals,
                 ready when you are.
@@ -104,6 +134,8 @@ const Footer = ({ waitlistCta = "form" }: { waitlistCta?: "form" | "modal" }) =>
                   <Link
                     key={index}
                     href={social.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
                     aria-label={social.label}
                     className="w-10 h-10 rounded-full bg-white/10 hover:bg-[#FF7C36] flex items-center justify-center transition-colors"
                   >
@@ -180,8 +212,9 @@ const Footer = ({ waitlistCta = "form" }: { waitlistCta?: "form" | "modal" }) =>
                 alt="FoodGenie"
                 width={120}
                 height={40}
-                className="mb-4"
+                className="mb-2"
               />
+              <SmileMark className="mb-4 h-6 w-16 text-[#FF7C36]" />
               <p className="font-campton text-white/70 text-sm leading-relaxed">
                 Get set for your new routine with chef-prepared Nigerian meals,
                 ready when you are.
@@ -251,6 +284,8 @@ const Footer = ({ waitlistCta = "form" }: { waitlistCta?: "form" | "modal" }) =>
                 <Link
                   key={index}
                   href={social.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   aria-label={social.label}
                   className="w-10 h-10 rounded-full bg-white/10 hover:bg-[#FF7C36] flex items-center justify-center transition-colors"
                 >
