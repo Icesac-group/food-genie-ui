@@ -173,7 +173,7 @@ describe("branded 404 for unknown paths (#55, #52 soft-404)", () => {
     for (const p of ["/nonexistent-qa", "/account", "/verify-email", "/meals/abc/def"]) {
       expect(prelaunchDecision({ ...base, host: main, pathname: p }).action).toBe("not-found");
     }
-    for (const p of ["/", "/home", "/meals", "/meals/abc123", "/login", "/account/favourites"]) {
+    for (const p of ["/", "/home", "/meals", "/meals/abc123", "/login", "/account/favourites", "/order-lookup"]) {
       expect(prelaunchDecision({ ...base, host: main, pathname: p }).action).toBe(
         "redirect-waitlist"
       );
@@ -205,7 +205,7 @@ describe("branded 404 for unknown paths (#55, #52 soft-404)", () => {
   });
 
   it("isKnownRoute matches real routes and rejects unknowns", () => {
-    for (const p of ["/", "/home", "/meals/abc123", "/admin/orders/123", "/first-chop"]) {
+    for (const p of ["/", "/home", "/meals/abc123", "/admin/orders/123", "/first-chop", "/order-lookup"]) {
       expect(isKnownRoute(p)).toBe(true);
     }
     for (const p of ["/nonexistent-qa", "/account", "/meals/abc/def", "/verify-email"]) {

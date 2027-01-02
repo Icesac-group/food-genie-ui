@@ -92,6 +92,7 @@ const KNOWN_ROUTES = new Set([
   "/login",
   "/meals",
   "/order-confirmation",
+  "/order-lookup",
   "/privacy",
   "/refund",
   "/signup",
