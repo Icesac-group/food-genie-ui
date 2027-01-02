@@ -8,6 +8,7 @@ import { useDeliveryConfigStore } from "@/store/deliveryConfigStore";
 import DeliveryAddressModal from "@/components/PageLayout/WeeklyMenu/Modal/DeliveryAddressModal";
 import CheckoutModal from "@/components/PageLayout/Checkout/CheckoutModal";
 import { toast } from "sonner";
+import { getAccessToken } from "@/lib/api/http";
 
 interface OrderSummaryProps {
   showCheckoutButton?: boolean;
@@ -70,7 +71,9 @@ const OrderSummary = ({ showCheckoutButton = true }: OrderSummaryProps) => {
   };
 
   const handleCheckout = () => {
-    if (fulfillmentMethod === "delivery" && !hasAddress) {
+    // Guests add their delivery address inside checkout (no account needed);
+    // signed-in shoppers keep the saved-address step.
+    if (fulfillmentMethod === "delivery" && !hasAddress && getAccessToken()) {
       toast.error("Please add a delivery address before checkout");
       setModalOpen(true);
       return;

@@ -204,10 +204,10 @@ const ContactSection = () => {
                   </p>
                 </div>
                 <a
-                  href="mailto:support@foodgenie.ca"
+                  href="mailto:support@foodgeniemeals.ca"
                   className="font-campton text-[#222021] text-sm font-normal hover:text-[#FF7C36] transition-colors block mb-2"
                 >
-                  support@foodgenie.ca
+                  support@foodgeniemeals.ca
                 </a>
               </div>
             </div>
