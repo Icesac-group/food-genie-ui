@@ -18,6 +18,7 @@ const NAV = [
   { label: "Meals", href: "/admin/meals", icon: UtensilsCrossed },
   { label: "Weekly Menu", href: "/admin/weekly-menu", icon: CalendarDays },
   { label: "Waitlist", href: "/admin/waitlist", icon: MailPlus },
+  { label: "First Chop", href: "/admin/first-chop", icon: ChefHat },
   { label: "Settings", href: "/admin/settings", icon: Settings },
 ];
 
@@ -40,6 +41,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     setAuth(getAuthState());
   }, [pathname]);
 
+  // Login page renders without the admin shell/guard.
+  if (pathname === "/admin/login") return <>{children}</>;
+
   if (auth === undefined) {
     return (
       <div className="min-h-[60vh] bg-[#FFF9F0] flex items-center justify-center">
@@ -61,10 +65,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               : "You need to sign in with an admin account to view this area."}
           </p>
           <Link
-            href="/login"
+            href="/admin/login"
             className="inline-block rounded-full bg-[#FF7C36] hover:bg-[#FF6B1F] text-white font-campton text-sm px-6 py-2.5"
           >
-            Go to login
+            Go to admin login
           </Link>
         </div>
       </div>
