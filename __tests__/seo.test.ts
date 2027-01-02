@@ -10,6 +10,7 @@ import {
   menuJsonLd,
   pageMetadata,
   restaurantJsonLd,
+  waitlistMetadata,
 } from "@/lib/seo";
 
 const ORIGINAL = { ...process.env };
@@ -18,23 +19,41 @@ afterEach(() => {
 });
 
 describe("prelaunch SEO switch", () => {
-  it("prelaunch: robots disallows everything, sitemap empty, pages noindex", async () => {
+  it("prelaunch main host: robots disallows everything, sitemap empty, pages noindex", async () => {
     process.env.PRELAUNCH_MODE = "true";
     expect(isPrelaunch()).toBe(true);
-    expect(robots()).toEqual({ rules: { userAgent: "*", disallow: "/" } });
-    await expect(sitemap()).resolves.toEqual([]);
+    await expect(robots("www.foodgeniemeals.ca")).resolves.toEqual({
+      rules: { userAgent: "*", disallow: "/" },
+    });
+    await expect(sitemap("www.foodgeniemeals.ca")).resolves.toEqual([]);
     const meta = pageMetadata({ title: "Meals", description: "d", path: "/meals" });
     expect(meta.robots).toEqual({ index: false, follow: false });
+  });
+
+  it("prelaunch waitlist host: indexable, own robots allow + sitemap + metadata", async () => {
+    process.env.PRELAUNCH_MODE = "true";
+    const r = await robots("waitlist.foodgeniemeals.ca");
+    expect(r.sitemap).toBe("https://waitlist.foodgeniemeals.ca/sitemap.xml");
+    expect(JSON.stringify(r.rules)).toContain('"allow":"/"');
+    expect(JSON.stringify(r.rules)).toContain("/admin");
+    const entries = await sitemap("waitlist.foodgeniemeals.ca");
+    expect(entries.map((e) => e.url)).toEqual([
+      "https://waitlist.foodgeniemeals.ca/",
+    ]);
+    const meta = waitlistMetadata();
+    expect(meta.robots.index).toBe(true);
+    expect(meta.alternates.canonical).toBe("https://waitlist.foodgeniemeals.ca/");
+    expect(meta.title).toContain("Launching this spring");
   });
 
   it("launch: robots allows public, blocks private, sitemap lists routes", async () => {
     process.env.PRELAUNCH_MODE = "false";
     delete process.env.NEXT_PUBLIC_API_URL;
     expect(isPrelaunch()).toBe(false);
-    const r = robots();
+    const r = await robots("www.foodgeniemeals.ca");
     expect(r.sitemap).toBe(`${SITE_URL}/sitemap.xml`);
     expect(JSON.stringify(r.rules)).toContain("/admin");
-    const entries = await sitemap();
+    const entries = await sitemap("www.foodgeniemeals.ca");
     const urls = entries.map((e) => e.url);
     expect(urls).toContain(`${SITE_URL}/home`);
     expect(urls).toContain(`${SITE_URL}/weekly-menu`);

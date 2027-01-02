@@ -1,10 +1,13 @@
 // Central SEO configuration for FoodGenie (foodgeniemeals.ca).
 //
-// Prelaunch: while PRELAUNCH_MODE=true (same flag as the prelaunch gating
-// PR), every page is noindex and robots.txt disallows crawling, so the
-// gated main site cannot be indexed before launch. Launch day is still a
-// single switch: PRELAUNCH_MODE=false + redeploy flips robots, sitemap and
-// page metadata to indexable. Nothing here weakens the gating itself.
+// Prelaunch: while PRELAUNCH_MODE=true, the gated main site is noindex and
+// its robots.txt disallows crawling. The waitlist subdomain is the one
+// exception (approved Jan 1 2027): it is indexable pre-launch so the
+// launching-this-spring landing can rank and collect signups, with its own
+// robots allow + sitemap. Launch day is still a single switch:
+// PRELAUNCH_MODE=false + redeploy flips the main site indexable and the
+// waitlist host redirects/gates like everything else. Nothing here weakens
+// the gating itself.
 
 export const SITE_NAME = "FoodGenie";
 
@@ -31,7 +34,55 @@ export const SITE_KEYWORDS = [
 export const OG_IMAGE = "/images/assets/home-hero.jpg";
 
 export function isPrelaunch(): boolean {
-  return process.env.PRELAUNCH_MODE === "true";
+  return /^(1|true|yes|on)$/i.test((process.env.PRELAUNCH_MODE ?? "").trim());
+}
+
+export const WAITLIST_HOST = (
+  process.env.WAITLIST_HOST || "waitlist.foodgeniemeals.ca"
+)
+  .trim()
+  .toLowerCase()
+  .replace(/^https?:\/\//, "")
+  .replace(/\/.*$/, "");
+
+export const WAITLIST_URL = `https://${WAITLIST_HOST}`;
+
+export function isWaitlistHostName(host: string | null | undefined): boolean {
+  const h = (host ?? "").trim().toLowerCase().split(":")[0];
+  return h !== "" && h === WAITLIST_HOST;
+}
+
+/** Waitlist landing metadata: indexable even during pre-launch. */
+export function waitlistMetadata() {
+  const title = "FoodGenie — Launching this spring in Toronto";
+  const description =
+    "Home-style Nigerian meals for busy professionals in Toronto. Jollof rice, egusi soup, ewedu, okpa, beans and yam, cooked fresh twice a week. Join the waitlist — launching this spring.";
+  return {
+    title,
+    description,
+    keywords: SITE_KEYWORDS,
+    alternates: { canonical: `${WAITLIST_URL}/` },
+    robots: {
+      index: true,
+      follow: true,
+      googleBot: { index: true, follow: true, "max-image-preview": "large" as const },
+    },
+    openGraph: {
+      type: "website" as const,
+      siteName: SITE_NAME,
+      locale: "en_CA",
+      title,
+      description,
+      url: `${WAITLIST_URL}/`,
+      images: [{ url: OG_IMAGE, alt: "FoodGenie home-style Nigerian meals in Toronto" }],
+    },
+    twitter: {
+      card: "summary_large_image" as const,
+      title,
+      description,
+      images: [OG_IMAGE],
+    },
+  };
 }
 
 export interface PageSeo {

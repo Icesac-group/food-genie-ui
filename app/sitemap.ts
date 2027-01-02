@@ -1,11 +1,37 @@
 import type { MetadataRoute } from "next";
-import { PUBLIC_ROUTES, SITE_URL, isPrelaunch } from "@/lib/seo";
+import { headers } from "next/headers";
+import { PUBLIC_ROUTES, SITE_URL, WAITLIST_URL, isPrelaunch, isWaitlistHostName } from "@/lib/seo";
 
-// Prelaunch: no sitemap entries, the gated site must not be indexed.
-// Launch: public routes plus every meal detail page from the API, so dish
-// searches (egusi soup Toronto, okpa Toronto...) land on real pages.
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  if (isPrelaunch()) return [];
+// Host-aware sitemap (approved Jan 1 2027):
+// - Prelaunch + waitlist host: only the indexable landing (legal pages are
+//   noindex prelaunch, so they are deliberately not listed).
+// - Prelaunch + main host: empty, the gated site must not be indexed.
+// - Launch: public routes plus every meal detail page from the API, so dish
+//   searches (egusi soup Toronto, okpa Toronto...) land on real pages.
+export default async function sitemap(
+  hostOverride?: string | null
+): Promise<MetadataRoute.Sitemap> {
+  let host = hostOverride;
+  if (host === undefined) {
+    try {
+      host = (await headers()).get("host");
+    } catch {
+      host = null;
+    }
+  }
+  if (isPrelaunch()) {
+    if (isWaitlistHostName(host)) {
+      return [
+        {
+          url: `${WAITLIST_URL}/`,
+          lastModified: new Date(),
+          changeFrequency: "weekly",
+          priority: 1,
+        },
+      ];
+    }
+    return [];
+  }
 
   const now = new Date();
   const routes: MetadataRoute.Sitemap = PUBLIC_ROUTES.map((r) => ({
