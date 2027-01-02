@@ -92,6 +92,7 @@ const Header = () => {
                 {auth.role === "admin" && (
                   <Link href="/admin/settings" className="text-sm font-campton font-medium text-[#222021] hover:text-[#FF7C36] transition-colors">Admin</Link>
                 )}
+                <Link href="/account/subscribe" className="text-sm font-campton font-medium text-[#222021] hover:text-[#FF7C36] transition-colors">My Subscription</Link>
                 <span className="flex items-center gap-2 text-sm font-campton font-medium text-[#222021]">
                   <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FF7C36] text-white text-xs font-bold uppercase">{displayName.charAt(0) || "?"}</span>
                   {displayName}
@@ -146,6 +147,7 @@ const Header = () => {
                 {auth ? (
                   <>
                     <span className="block text-center py-1 text-base font-medium font-campton text-[#222021]">{displayName}</span>
+                    <Link href="/account/subscribe" onClick={() => setMobileMenuOpen(false)} className="block text-center py-2.5 text-base font-medium font-campton text-[#222021] hover:text-[#FF7C36]">My Subscription</Link>
                     {auth.role === "admin" && (
                       <Link href="/admin/settings" onClick={() => setMobileMenuOpen(false)} className="block text-center py-2.5 text-base font-medium font-campton text-[#222021] hover:text-[#FF7C36]">Admin</Link>
                     )}
