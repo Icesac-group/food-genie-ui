@@ -1,3 +1,3 @@
 import LegalPage from "@/components/PageLayout/Legal/LegalPage";
-export const metadata = { title: "Cookie Policy | FoodGenie" };
+export const metadata = { title: "Cookie Policy" };
 export default function page() { return <LegalPage title="Cookie Policy" intro="How FoodGenie uses cookies and similar technologies." sections={[{"heading": "What we use", "body": ["Essential cookies and local storage to keep you signed in, remember your meal selections and checkout progress, and keep the site secure. Payment pages may use Square cookies to process payments safely."]}, {"heading": "What we do not do", "body": ["We do not use cookies to sell your personal information. If we add analytics in future, we will update this policy and, where required, ask for consent."]}, {"heading": "Your control", "body": ["You can clear cookies and site data in your browser at any time. Clearing them may sign you out and empty your saved selections."]}]} />; }

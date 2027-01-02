@@ -9,7 +9,10 @@
  *
  * Behaviour while PRELAUNCH_MODE is on:
  *   - WAITLIST_HOST serves only the coming-soon/waitlist landing (+ legal pages).
- *   - Every other host redirects public visitors to the waitlist host.
+ *   - Unknown paths return a true 404 (branded app/not-found.tsx) on both
+ *     hosts instead of soft-404ing as the landing or a waitlist redirect.
+ *   - Every other host redirects public visitors on known paths to the
+ *     waitlist host.
  *   - Signed-in users (accessToken cookie) and preview-cookie holders pass,
  *     so admin/customer testing keeps working on the main domain.
  *   - /api/* (proxy + health) is never gated.
@@ -65,9 +68,64 @@ const PRELAUNCH_PUBLIC = new Set([
   "/faqs",
 ]);
 
+/**
+ * Every real app route, so unknown paths can 404 instead of being treated
+ * as gated pages. Keep in sync with the app page files when adding a route:
+ * a route missing here is treated as unknown (404 while gated for public
+ * visitors, and no auth-guard redirect after launch). Dynamic meal and
+ * admin segments are matched by pattern.
+ */
+const KNOWN_ROUTES = new Set([
+  "/",
+  "/about",
+  "/about-us",
+  "/account/favourites",
+  "/account/subscribe",
+  "/careers",
+  "/coming-soon",
+  "/contact",
+  "/cookies",
+  "/faqs",
+  "/first-chop",
+  "/home",
+  "/how-it-works",
+  "/login",
+  "/meals",
+  "/order-confirmation",
+  "/privacy",
+  "/refund",
+  "/signup",
+  "/story",
+  "/subscribe",
+  "/terms",
+  "/weekly-menu",
+]);
+
+export function isKnownRoute(pathname: string): boolean {
+  if (KNOWN_ROUTES.has(pathname)) return true;
+  if (/^\/meals\/[a-zA-Z0-9]+$/.test(pathname)) return true;
+  // Admin shell renders its own guard; backend verifies JWT role.
+  if (pathname === "/admin" || pathname.startsWith("/admin/")) return true;
+  if (pathname === "/api" || pathname.startsWith("/api/")) return true;
+  return isStaticAssetPath(pathname);
+}
+
+/**
+ * Public-folder assets (logo, OG image) and other file-like paths. These
+ * must serve (or 404 from the filesystem) on both hosts, never rewrite to
+ * the landing or redirect to the waitlist.
+ */
+export function isStaticAssetPath(pathname: string): boolean {
+  if (pathname.startsWith("/images/")) return true;
+  return /\.(?:png|jpe?g|webp|svg|ico|gif|avif|txt|xml|json|webmanifest|css|js|map|woff2?|ttf|otf)$/i.test(
+    pathname
+  );
+}
+
 export type PrelaunchDecision =
   | { action: "pass" }
   | { action: "rewrite-coming-soon" }
+  | { action: "not-found" }
   | { action: "redirect-waitlist"; url: string };
 
 export function prelaunchDecision(input: {
@@ -82,18 +140,23 @@ export function prelaunchDecision(input: {
   if (!prelaunchEnabled(env)) return { action: "pass" };
   // API proxy + health must never be gated.
   if (pathname.startsWith("/api/") || pathname === "/api") return { action: "pass" };
+  // Public assets (logo, OG image) serve on both hosts.
+  if (isStaticAssetPath(pathname)) return { action: "pass" };
 
   const onWaitlist = isWaitlistHost(input.host, env);
   const bypass = input.hasAccessToken || input.hasPreviewCookie;
 
   if (onWaitlist) {
+    // Root shows the landing, preserving UTM params for attribution.
+    if (pathname === "/") return { action: "rewrite-coming-soon" };
     if (PRELAUNCH_PUBLIC.has(pathname)) return { action: "pass" };
     // Admin login + dashboard bypass the gate on the waitlist host too;
     // the backend verifies the admin JWT on every admin endpoint.
     if (pathname === "/admin" || pathname.startsWith("/admin/")) return { action: "pass" };
-    // Root and anything else on the waitlist host shows the landing,
-    // preserving UTM params for attribution.
-    return { action: "rewrite-coming-soon" };
+    // Anything else on the waitlist host, unknown paths and main-site-only
+    // pages alike (/login, /meals, ...), is a true 404 rather than a
+    // soft-404 copy of the landing.
+    return { action: "not-found" };
   }
 
   if (bypass) return { action: "pass" };
@@ -104,6 +167,9 @@ export function prelaunchDecision(input: {
   if (pathname === "/first-chop") {
     return { action: "redirect-waitlist", url: `https://${waitlistHost(env)}/first-chop${input.search ?? ""}` };
   }
+  // Unknown paths 404 on the main host too; only known gated pages
+  // redirect public visitors to the waitlist.
+  if (!isKnownRoute(pathname)) return { action: "not-found" };
   const search = input.search ?? "";
   return {
     action: "redirect-waitlist",

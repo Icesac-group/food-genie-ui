@@ -1,4 +1,5 @@
 import {
+  isKnownRoute,
   isWaitlistHost,
   prelaunchDecision,
   prelaunchEnabled,
@@ -57,8 +58,19 @@ describe("prelaunch gating", () => {
         host: "waitlist.foodgeniemeals.ca",
         pathname: "/subscribe",
       }).action
-    ).toBe("rewrite-coming-soon");
-    for (const p of ["/coming-soon", "/privacy", "/terms", "/cookies"]) {
+    ).toBe("not-found");
+    for (const p of [
+      "/coming-soon",
+      "/first-chop",
+      "/privacy",
+      "/terms",
+      "/cookies",
+      "/refund",
+      "/contact",
+      "/faqs",
+      "/admin",
+      "/admin/login",
+    ]) {
       expect(
         prelaunchDecision({ ...base, host: "waitlist.foodgeniemeals.ca", pathname: p })
           .action
@@ -141,5 +153,63 @@ describe("prelaunch CTA routing + auth gating (Jan 1 2027 bug)", () => {
     expect(prelaunchCtaHref("/subscribe")).toBe("/subscribe");
     if (old === undefined) delete process.env.NEXT_PUBLIC_PRELAUNCH_MODE;
     else process.env.NEXT_PUBLIC_PRELAUNCH_MODE = old;
+  });
+});
+
+describe("branded 404 for unknown paths (#55, #52 soft-404)", () => {
+  const waitlist = "waitlist.foodgeniemeals.ca";
+  const main = "www.foodgeniemeals.ca";
+
+  it("waitlist host: unknown and main-site-only paths are not-found, root is the landing", () => {
+    for (const p of ["/nonexistent-qa", "/login", "/meals", "/home", "/signup", "/first-chop/nope"]) {
+      expect(prelaunchDecision({ ...base, host: waitlist, pathname: p }).action).toBe("not-found");
+    }
+    expect(prelaunchDecision({ ...base, host: waitlist, pathname: "/" }).action).toBe(
+      "rewrite-coming-soon"
+    );
+  });
+
+  it("main host: unknown paths are not-found, known gated paths still redirect to the waitlist", () => {
+    for (const p of ["/nonexistent-qa", "/account", "/verify-email", "/meals/abc/def"]) {
+      expect(prelaunchDecision({ ...base, host: main, pathname: p }).action).toBe("not-found");
+    }
+    for (const p of ["/", "/home", "/meals", "/meals/abc123", "/login", "/account/favourites"]) {
+      expect(prelaunchDecision({ ...base, host: main, pathname: p }).action).toBe(
+        "redirect-waitlist"
+      );
+    }
+    expect(prelaunchDecision({ ...base, host: main, pathname: "/first-chop" })).toEqual({
+      action: "redirect-waitlist",
+      url: "https://waitlist.foodgeniemeals.ca/first-chop",
+    });
+    expect(prelaunchDecision({ ...base, host: main, pathname: "/admin/login" }).action).toBe("pass");
+    expect(prelaunchDecision({ ...base, host: main, pathname: "/coming-soon" }).action).toBe("pass");
+  });
+
+  it("bypass holders pass the gate (middleware then 404s unknown paths)", () => {
+    expect(
+      prelaunchDecision({ ...base, host: main, pathname: "/nonexistent-qa", hasPreviewCookie: true })
+        .action
+    ).toBe("pass");
+  });
+
+  it("public assets serve on both hosts instead of soft-404ing", () => {
+    for (const host of [waitlist, main]) {
+      expect(
+        prelaunchDecision({ ...base, host, pathname: "/images/assets/logo.png" }).action
+      ).toBe("pass");
+      expect(
+        prelaunchDecision({ ...base, host, pathname: "/images/assets/home-hero.jpg" }).action
+      ).toBe("pass");
+    }
+  });
+
+  it("isKnownRoute matches real routes and rejects unknowns", () => {
+    for (const p of ["/", "/home", "/meals/abc123", "/admin/orders/123", "/first-chop"]) {
+      expect(isKnownRoute(p)).toBe(true);
+    }
+    for (const p of ["/nonexistent-qa", "/account", "/meals/abc/def", "/verify-email"]) {
+      expect(isKnownRoute(p)).toBe(false);
+    }
   });
 });

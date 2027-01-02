@@ -3,6 +3,8 @@ import type { NextRequest } from "next/server";
 import {
   PREVIEW_COOKIE,
   isIndexableWaitlistRequest,
+  isKnownRoute,
+  isStaticAssetPath,
   prelaunchDecision,
   prelaunchEnabled,
   previewPasswordMatches,
@@ -90,6 +92,29 @@ export function middleware(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = "/coming-soon";
     return withNoindex(NextResponse.rewrite(url), request.headers.get("host"));
+  }
+  if (decision.action === "not-found") {
+    // Rewrite to an unmatched path so Next renders the branded
+    // app/not-found.tsx with a true 404 status. Passing the request
+    // through would render real main-site pages (/login, /meals) on the
+    // waitlist host, and redirecting would soft-404.
+    const url = request.nextUrl.clone();
+    url.pathname = "/__foodgenie-not-found";
+    url.search = "";
+    return withNoindex(NextResponse.rewrite(url), request.headers.get("host"));
+  }
+
+  // Public assets serve directly; the auth guard must not bounce the
+  // logo / OG image home.
+  if (isStaticAssetPath(pathname)) {
+    return withNoindex(NextResponse.next(), request.headers.get("host"));
+  }
+
+  // Unknown paths 404 with the branded page in every mode (pre-launch
+  // bypass holders and after launch, signed in or out) instead of being
+  // bounced home by the auth guard below.
+  if (!isKnownRoute(pathname)) {
+    return withNoindex(NextResponse.next(), request.headers.get("host"));
   }
 
   const isAuthenticated = request.cookies.has("accessToken");
