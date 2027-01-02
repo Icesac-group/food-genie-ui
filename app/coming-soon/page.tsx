@@ -119,7 +119,8 @@ export default function ComingSoonPage() {
 
       </div>
 
-      {/* Meal strip: white band edge to edge, large dishes contained inside */}
+      {/* Meal strip: white band edge to edge behind the carousel area only;
+          the section below returns to the orangey cream background */}
       <div id="join" className="mt-10 scroll-mt-10 bg-white py-8 sm:py-10">
         <div className="mx-auto max-w-7xl px-4 sm:px-8">
           <MealStripCarousel />
@@ -132,8 +133,9 @@ export default function ComingSoonPage() {
         </div>
       </div>
 
-      {/* What FoodGenie is */}
-      <section id="what-is-foodgenie" className="scroll-mt-10 bg-white py-16">
+      {/* What FoodGenie is — back to the orangey cream brand background;
+          the white band above is only behind the carousel area */}
+      <section id="what-is-foodgenie" className="scroll-mt-10 bg-[#FFF8EF] py-16">
         <div className="mx-auto max-w-5xl px-4 sm:px-8">
           <p className="text-center font-calligraffitti text-lg text-[#FF7C36]">
             Built for Us, By Us!
@@ -160,7 +162,7 @@ export default function ComingSoonPage() {
             {promise.map((item) => (
               <li
                 key={item}
-                className="flex items-start gap-3 rounded-2xl bg-[#FFEBC233] px-4 py-3"
+                className="flex items-start gap-3 rounded-2xl bg-white px-4 py-3 shadow-sm"
               >
                 <Check className="mt-0.5 h-4 w-4 flex-shrink-0 text-[#FF7C36]" />
                 <span className="font-campton text-sm text-[#5C554E]">{item}</span>
