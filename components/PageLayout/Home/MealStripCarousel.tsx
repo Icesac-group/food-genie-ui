@@ -9,7 +9,9 @@ import { ALL_MEAL_DISHES } from "@/lib/meal-images";
  * shows 4-6 dishes at once on desktop/tablet and auto-scrolls sideways to
  * reveal the hidden meals, looping back to the start. Pauses on hover,
  * focus or touch, and never auto-scrolls for reduced-motion visitors.
- * Manual swipe/scroll and prev/next buttons always work.
+ * Manual swipe/scroll and prev/next buttons always work. Cards are large
+ * and fill the hero width on a white panel that stands out against the
+ * cream page background (nedu, Jan 1 2027 evening).
  */
 export default function MealStripCarousel() {
   const trackRef = useRef<HTMLDivElement | null>(null);
@@ -19,7 +21,7 @@ export default function MealStripCarousel() {
     const el = trackRef.current;
     if (!el || typeof el.scrollBy !== "function") return;
     const card = el.querySelector<HTMLElement>("[data-meal-card]");
-    const step = card ? card.offsetWidth + 16 : el.clientWidth / 2;
+    const step = card ? card.offsetWidth + 20 : el.clientWidth / 2;
     const maxScroll = el.scrollWidth - el.clientWidth;
     if (direction === 1 && el.scrollLeft >= maxScroll - 8) {
       el.scrollTo({ left: 0, behavior: "smooth" });
@@ -44,7 +46,7 @@ export default function MealStripCarousel() {
 
   return (
     <div
-      className="relative"
+      className="relative overflow-hidden rounded-[2rem] bg-white p-3 shadow-[0_18px_50px_-24px_rgba(34,32,33,0.35)] ring-1 ring-black/5 sm:p-5"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
@@ -57,24 +59,24 @@ export default function MealStripCarousel() {
         role="group"
         aria-label="FoodGenie meals carousel"
         data-testid="meal-strip-carousel"
-        className="flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex snap-x snap-mandatory gap-5 overflow-x-auto scroll-smooth pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {ALL_MEAL_DISHES.map((dish) => (
           <figure
             key={dish.title}
             data-meal-card
-            className="w-[42%] shrink-0 snap-start sm:w-[31%] md:w-[23.5%] lg:w-[18.8%] xl:w-[15.8%]"
+            className="w-[72%] shrink-0 snap-start sm:w-[47%] md:w-[32%] lg:w-[24%] xl:w-[19%]"
           >
-            <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-black/10 shadow-sm">
+            <div className="relative aspect-[5/4] overflow-hidden rounded-3xl bg-[#FFF8EF] shadow-sm">
               <Image
                 src={dish.image.src}
                 alt={dish.image.alt}
                 fill
                 className="object-cover"
-                sizes="(max-width: 640px) 42vw, (max-width: 1024px) 24vw, 200px"
+                sizes="(max-width: 640px) 72vw, (max-width: 768px) 47vw, (max-width: 1024px) 32vw, (max-width: 1280px) 24vw, 260px"
               />
             </div>
-            <figcaption className="mt-2 text-center font-recoleta text-base text-[#222021]">
+            <figcaption className="mt-3 text-center font-recoleta text-lg text-[#222021]">
               {dish.title}
             </figcaption>
           </figure>
@@ -85,19 +87,19 @@ export default function MealStripCarousel() {
         type="button"
         onClick={() => scrollByCard(-1)}
         aria-label="Previous meals"
-        className="absolute -left-2 top-[38%] flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-white/95 text-[#222021] shadow hover:bg-white"
+        className="absolute left-2 top-[42%] flex h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-white/95 text-[#222021] shadow hover:bg-white"
         style={{ minHeight: 0 }}
       >
-        <ChevronLeft className="h-5 w-5" />
+        <ChevronLeft className="h-6 w-6" />
       </button>
       <button
         type="button"
         onClick={() => scrollByCard(1)}
         aria-label="Next meals"
-        className="absolute -right-2 top-[38%] flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-white/95 text-[#222021] shadow hover:bg-white"
+        className="absolute right-2 top-[42%] flex h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-white/95 text-[#222021] shadow hover:bg-white"
         style={{ minHeight: 0 }}
       >
-        <ChevronRight className="h-5 w-5" />
+        <ChevronRight className="h-6 w-6" />
       </button>
     </div>
   );
