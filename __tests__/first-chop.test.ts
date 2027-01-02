@@ -53,3 +53,24 @@ describe("reservation helpers", () => {
     expect(csv.split("\r\n")[0]).toContain("dish_interests");
   });
 });
+
+describe("public copy privacy", () => {
+  it("does not name the cook in public app, component or lib copy", () => {
+    // Cook's name is private between owner and team; public copy says
+    // "our cook" / "our kitchen team". Name assembled to keep it out of repo.
+    const fs = require("fs");
+    const path = require("path");
+    const needle = ["San", "dra"].join("");
+    const roots = ["app", "components", "lib"];
+    const hits: string[] = [];
+    const walk = (dir: string) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) walk(full);
+        else if (/\.(tsx?|jsx?|md)$/.test(entry.name) && fs.readFileSync(full, "utf8").includes(needle)) hits.push(full);
+      }
+    };
+    roots.forEach((r) => walk(path.join(process.cwd(), r)));
+    expect(hits).toEqual([]);
+  });
+});

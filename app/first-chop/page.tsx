@@ -130,7 +130,7 @@ function ReserveForm() {
             })}
           </div>
           <p className="mt-2 font-campton text-xs text-[#8A8078]">
-            Final 3 meals are confirmed with our cook Sandra. Your picks help us choose.
+            Final 3 meals are confirmed with our kitchen team. Your picks help us choose.
           </p>
         </fieldset>
         <div>
@@ -143,7 +143,7 @@ function ReserveForm() {
           <label htmlFor="fc-allergies" className="mb-1 block font-campton text-sm font-semibold text-[#222021]">
             Allergies or dietary notes (optional)
           </label>
-          <input id="fc-allergies" className={inputClass} value={allergies} onChange={(e) => setAllergies(e.target.value)} placeholder="Anything Sandra should know" maxLength={500} />
+          <input id="fc-allergies" className={inputClass} value={allergies} onChange={(e) => setAllergies(e.target.value)} placeholder="Anything our cook should know" maxLength={500} />
         </div>
         <label className="flex items-start gap-3 font-campton text-sm text-[#5C554E]">
           <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1 h-4 w-4 accent-[#FF7C36]" />
@@ -175,7 +175,7 @@ export default function FirstChopPage() {
           The First Chop Pack
         </h1>
         <p className="mx-auto mt-4 max-w-2xl text-center font-campton text-base leading-relaxed text-[#5C554E]">
-          Our 3-meal founding tasting pack, cooked by Sandra in Toronto.
+          Our 3-meal founding tasting pack, cooked fresh in Toronto by our kitchen team.
           <strong className="text-[#222021]"> $45 founding price</strong>, regular $54.
           Only <strong className="text-[#222021]">8 packs</strong> from the first test cook.
           Be first to chop. No long talk.
@@ -197,7 +197,7 @@ export default function FirstChopPage() {
               <h2 className="font-recoleta text-xl text-[#222021]">How reserving works</h2>
               <ol className="mt-3 list-decimal space-y-2 pl-5 font-campton text-sm leading-relaxed text-[#5C554E]">
                 <li>Reserve below. No card, no payment today.</li>
-                <li>We confirm the licensed kitchen and cook date with Sandra.</li>
+                <li>We confirm the licensed kitchen and cook date.</li>
                 <li>You get the date plus a payment link for the $45 founding price.</li>
                 <li>Date does not work? Pass with no charge, and the pack goes to the waitlist.</li>
               </ol>
