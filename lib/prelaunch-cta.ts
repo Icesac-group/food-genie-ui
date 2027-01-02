@@ -7,14 +7,18 @@
  * normal target (bypass retained); middleware also gates /signup and /login
  * for public visitors as a backstop.
  */
+function envString(value: unknown): string {
+  return typeof value === "string" ? value : value == null ? "" : String(value);
+}
+
 export function publicPrelaunchEnabled(): boolean {
   return /^(1|true|yes|on)$/i.test(
-    (process.env.NEXT_PUBLIC_PRELAUNCH_MODE ?? "").trim()
+    envString(process.env.NEXT_PUBLIC_PRELAUNCH_MODE).trim()
   );
 }
 
 export function waitlistHref(): string {
-  const host = (process.env.NEXT_PUBLIC_WAITLIST_HOST ?? "waitlist.foodgeniemeals.ca")
+  const host = (envString(process.env.NEXT_PUBLIC_WAITLIST_HOST).trim() || "waitlist.foodgeniemeals.ca")
     .trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "");
   return `https://${host}/`;
 }

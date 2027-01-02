@@ -8,10 +8,13 @@ import { DISALLOWED_PATHS, SITE_URL, WAITLIST_URL, isPrelaunch, isWaitlistHostNa
 // - Prelaunch + main host: disallow all, gated site stays out of the index.
 // - Launch: main site crawlable as before.
 export default async function robots(
-  hostOverride?: string | null
+  hostOverride?: unknown
 ): Promise<MetadataRoute.Robots> {
-  let host = hostOverride;
-  if (host === undefined) {
+  // Next.js invokes sitemap()/robots() with a props object during
+  // prerendering, not a host string: only a string override counts,
+  // anything else falls back to the request host header.
+  let host: string | null = typeof hostOverride === "string" ? hostOverride : null;
+  if (typeof hostOverride !== "string") {
     try {
       host = (await headers()).get("host");
     } catch {

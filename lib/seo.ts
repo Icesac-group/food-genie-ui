@@ -11,8 +11,15 @@
 
 export const SITE_NAME = "FoodGenie";
 
+/** Env values are strings in Next/Vercel, but coerce defensively: a boolean
+ * or other non-string must never crash prerendering (sitemap/robots). */
+export function envString(value: unknown): string {
+  return typeof value === "string" ? value : value == null ? "" : String(value);
+}
+
 export const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL || "https://www.foodgeniemeals.ca"
+  envString(process.env.NEXT_PUBLIC_SITE_URL).trim() ||
+  "https://www.foodgeniemeals.ca"
 ).replace(/\/$/, "");
 
 export const SITE_DESCRIPTION =
@@ -34,11 +41,11 @@ export const SITE_KEYWORDS = [
 export const OG_IMAGE = "/images/assets/home-hero.jpg";
 
 export function isPrelaunch(): boolean {
-  return /^(1|true|yes|on)$/i.test((process.env.PRELAUNCH_MODE ?? "").trim());
+  return /^(1|true|yes|on)$/i.test(envString(process.env.PRELAUNCH_MODE).trim());
 }
 
 export const WAITLIST_HOST = (
-  process.env.WAITLIST_HOST || "waitlist.foodgeniemeals.ca"
+  envString(process.env.WAITLIST_HOST).trim() || "waitlist.foodgeniemeals.ca"
 )
   .trim()
   .toLowerCase()
@@ -47,8 +54,9 @@ export const WAITLIST_HOST = (
 
 export const WAITLIST_URL = `https://${WAITLIST_HOST}`;
 
-export function isWaitlistHostName(host: string | null | undefined): boolean {
-  const h = (host ?? "").trim().toLowerCase().split(":")[0];
+export function isWaitlistHostName(host: unknown): boolean {
+  // Next may call sitemap()/robots() with a props object, not a host string.
+  const h = (typeof host === "string" ? host : "").trim().toLowerCase().split(":")[0];
   return h !== "" && h === WAITLIST_HOST;
 }
 
