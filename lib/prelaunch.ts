@@ -56,6 +56,7 @@ export function isWaitlistHost(host: unknown, env: PrelaunchEnv): boolean {
 /** Paths the public may always reach during pre-launch (legal + landing). */
 const PRELAUNCH_PUBLIC = new Set([
   "/coming-soon",
+  "/first-chop",
   "/privacy",
   "/terms",
   "/cookies",
@@ -87,6 +88,9 @@ export function prelaunchDecision(input: {
 
   if (onWaitlist) {
     if (PRELAUNCH_PUBLIC.has(pathname)) return { action: "pass" };
+    // Admin login + dashboard bypass the gate on the waitlist host too;
+    // the backend verifies the admin JWT on every admin endpoint.
+    if (pathname === "/admin" || pathname.startsWith("/admin/")) return { action: "pass" };
     // Root and anything else on the waitlist host shows the landing,
     // preserving UTM params for attribution.
     return { action: "rewrite-coming-soon" };
@@ -94,6 +98,12 @@ export function prelaunchDecision(input: {
 
   if (bypass) return { action: "pass" };
   if (pathname === "/coming-soon") return { action: "pass" };
+  // Admin bypasses the gate on every host (login page included).
+  if (pathname === "/admin" || pathname.startsWith("/admin/")) return { action: "pass" };
+  // First Chop reserve lives on the waitlist host pre-launch.
+  if (pathname === "/first-chop") {
+    return { action: "redirect-waitlist", url: `https://${waitlistHost(env)}/first-chop${input.search ?? ""}` };
+  }
   const search = input.search ?? "";
   return {
     action: "redirect-waitlist",

@@ -119,7 +119,7 @@ describe("admin layout guard", () => {
       </AdminLayout>
     );
     expect(screen.getByText("Admins only")).toBeTruthy();
-    expect(screen.getByRole("link", { name: /go to login/i }).getAttribute("href")).toBe("/login");
+    expect(screen.getByRole("link", { name: /go to admin login/i }).getAttribute("href")).toBe("/admin/login");
     expect(screen.queryByText("Secret admin content")).toBeNull();
   });
 

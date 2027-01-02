@@ -2,6 +2,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Download, Search, Upload } from "lucide-react";
 import { errorMessage, formatDateTime } from "@/lib/api/admin";
+import { countBySource } from "@/lib/api/first-chop";
 import {
   filterWaitlist, importWaitlist, listWaitlist, parseWaitlistCsv, waitlistToCsv,
   ImportWaitlistResult, ParsedWaitlistCsv, WaitlistEntry,
@@ -55,6 +56,7 @@ export default function AdminWaitlistPage() {
   useEffect(() => { load(); }, [load]);
 
   const visible = useMemo(() => filterWaitlist(entries, query), [entries, query]);
+  const bySource = useMemo(() => countBySource(entries), [entries]);
 
   async function handleFile(file: File | undefined) {
     setImportResult(null);
@@ -126,6 +128,18 @@ export default function AdminWaitlistPage() {
           </p>
         </div>
       </div>
+
+      {bySource.length > 0 && (
+        <AdminCard title="Signups by source" className="mb-6 pb-5">
+          <div className="flex flex-wrap gap-2 px-5">
+            {bySource.map((row) => (
+              <span key={row.source} className="rounded-full bg-[#FFF1E4] px-4 py-1.5 font-campton text-sm text-[#222021]">
+                {row.source}: <strong>{row.count}</strong>
+              </span>
+            ))}
+          </div>
+        </AdminCard>
+      )}
 
       <AdminCard className="overflow-hidden mb-6">
         <div className="px-5 pt-5 pb-4 flex flex-wrap items-center gap-3">

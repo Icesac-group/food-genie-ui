@@ -145,6 +145,13 @@ export default function ComingSoonPage() {
             <p className="mt-3 font-campton text-sm text-[#8A8078]">
               Launching this spring in Toronto — waitlist members get first access.
             </p>
+            <p className="mt-5 font-campton text-sm text-[#5C554E]">
+              Hungry now?{" "}
+              <a href="/first-chop" className="font-semibold text-[#FF7C36] underline underline-offset-4 hover:text-[#FF6B1F]">
+                Reserve the First Chop Pack
+              </a>{" "}
+              — 3 meals, $45 founding price, only 8 packs, no payment today.
+            </p>
           </div>
         </div>
       </div>

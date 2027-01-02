@@ -30,6 +30,7 @@ const publicRoutes = [
   "/subscribe",
   "/order-confirmation",
   "/coming-soon",
+  "/first-chop",
 ];
 
 function isPublic(pathname: string): boolean {
