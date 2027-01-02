@@ -159,8 +159,10 @@
     transform: scale(0.97);
   }
 
-  /* Minimum tap target for mobile (44×44px recommended by WCAG) */
-  button,
+  /* Minimum tap target for mobile (44×44px recommended by WCAG).
+     Exclude Radix radio/checkbox/switch controls: they render as <button>
+     with explicit small sizes, and min-height stretches them into ovals. */
+  button:not([role="radio"]):not([role="checkbox"]):not([role="switch"]),
   [role="button"] {
     min-height: 2rem;
   }
