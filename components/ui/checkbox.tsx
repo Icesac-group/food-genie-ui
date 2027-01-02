@@ -21,6 +21,7 @@ function Checkbox({
         "hover:border-[#FF7C36]",
         className
       )}
+      style={{ width: 20, height: 20, minHeight: 0, minWidth: 0, padding: 0, flexShrink: 0 }}
       {...props}
     >
       <CheckboxPrimitive.Indicator
