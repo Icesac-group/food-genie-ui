@@ -245,21 +245,6 @@ export default function ComingSoonPage() {
         <FAQ />
       </section>
 
-      <div className="mx-auto max-w-5xl px-4 pb-4 sm:px-8">
-        <div className="rounded-3xl bg-[#222021] px-6 py-10 text-center">
-          <h2 className="font-recoleta text-2xl text-white sm:text-3xl">
-            Taste home this spring.
-          </h2>
-          <p className="mx-auto mt-3 max-w-xl font-campton text-sm leading-relaxed text-white/75">
-            Join the waitlist and we will email you first when founding spots
-            open in Toronto.
-          </p>
-          <div className="mt-6">
-            <WaitlistModalButton placement="waitlist-final-cta" />
-          </div>
-        </div>
-      </div>
-
       {/* Main-site footer, its banner button opens the same modal */}
       <Footer waitlistCta="modal" />
     </main>

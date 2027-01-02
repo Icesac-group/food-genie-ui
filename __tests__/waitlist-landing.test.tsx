@@ -97,8 +97,9 @@ describe("waitlist landing content", () => {
     render(<ComingSoonPage />);
 
     const buttons = screen.getAllByRole("button", { name: /join the waitlist/i });
-    // Hero, How It Works, final CTA and footer banner.
-    expect(buttons.length).toBeGreaterThanOrEqual(4);
+    // Hero, How It Works and footer banner (black final CTA removed Jan 1).
+    expect(buttons.length).toBeGreaterThanOrEqual(3);
+    expect(screen.queryByText(/taste home this spring/i)).not.toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
     fireEvent.click(buttons[0]);
