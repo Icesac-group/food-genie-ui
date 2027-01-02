@@ -10,8 +10,8 @@ import { ALL_MEAL_DISHES } from "@/lib/meal-images";
  * reveal the hidden meals, looping back to the start. Pauses on hover,
  * focus or touch, and never auto-scrolls for reduced-motion visitors.
  * Manual swipe/scroll and prev/next buttons always work. Cards are large
- * and fill the hero width on a white panel that stands out against the
- * cream page background (nedu, Jan 1 2027 evening).
+ * and contained inside the full-width white band on the waitlist page,
+ * which runs edge to edge against the cream page (nedu, Jan 1 2027).
  */
 export default function MealStripCarousel() {
   const trackRef = useRef<HTMLDivElement | null>(null);
@@ -46,7 +46,7 @@ export default function MealStripCarousel() {
 
   return (
     <div
-      className="relative overflow-hidden rounded-[2rem] bg-white p-3 shadow-[0_18px_50px_-24px_rgba(34,32,33,0.35)] ring-1 ring-black/5 sm:p-5"
+      className="relative"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
