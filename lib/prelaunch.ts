@@ -1,0 +1,108 @@
+/**
+ * Pre-launch gating (pure logic, unit-tested in __tests__/prelaunch.test.ts).
+ *
+ * Env flags (set in Vercel, then redeploy):
+ *   PRELAUNCH_MODE=true            gate the main site until launch
+ *   WAITLIST_HOST=waitlist.foodgenie.ca   public waitlist subdomain
+ *   PREVIEW_PASSWORD=<secret>      team preview bypass via /coming-soon?preview=…
+ *                                  (or the form on the coming-soon page)
+ *
+ * Behaviour while PRELAUNCH_MODE is on:
+ *   - WAITLIST_HOST serves only the coming-soon/waitlist landing (+ legal pages).
+ *   - Every other host redirects public visitors to the waitlist host.
+ *   - Signed-in users (accessToken cookie) and preview-cookie holders pass,
+ *     so admin/customer testing keeps working on the main domain.
+ *   - /api/* (proxy + health) is never gated.
+ * Turning PRELAUNCH_MODE off restores the normal site everywhere.
+ */
+export const PREVIEW_COOKIE = "fg_preview";
+
+export interface PrelaunchEnv {
+  PRELAUNCH_MODE?: string;
+  WAITLIST_HOST?: string;
+  PREVIEW_PASSWORD?: string;
+}
+
+export function prelaunchEnabled(env: PrelaunchEnv): boolean {
+  return /^(1|true|yes|on)$/i.test((env.PRELAUNCH_MODE ?? "").trim());
+}
+
+export function waitlistHost(env: PrelaunchEnv): string {
+  return (env.WAITLIST_HOST ?? "waitlist.foodgenie.ca")
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//, "")
+    .replace(/\/.*$/, "");
+}
+
+export function normalizeHost(host: string | null | undefined): string {
+  return (host ?? "").trim().toLowerCase().split(":")[0];
+}
+
+export function isWaitlistHost(host: string | null | undefined, env: PrelaunchEnv): boolean {
+  const h = normalizeHost(host);
+  return h !== "" && h === waitlistHost(env);
+}
+
+/** Paths the public may always reach during pre-launch (legal + landing). */
+const PRELAUNCH_PUBLIC = new Set([
+  "/coming-soon",
+  "/privacy",
+  "/terms",
+  "/cookies",
+  "/refund",
+  "/contact",
+  "/faqs",
+]);
+
+export type PrelaunchDecision =
+  | { action: "pass" }
+  | { action: "rewrite-coming-soon" }
+  | { action: "redirect-waitlist"; url: string };
+
+export function prelaunchDecision(input: {
+  host: string | null | undefined;
+  pathname: string;
+  search?: string;
+  hasAccessToken: boolean;
+  hasPreviewCookie: boolean;
+  env: PrelaunchEnv;
+}): PrelaunchDecision {
+  const { pathname, env } = input;
+  if (!prelaunchEnabled(env)) return { action: "pass" };
+  // API proxy + health must never be gated.
+  if (pathname.startsWith("/api/") || pathname === "/api") return { action: "pass" };
+
+  const onWaitlist = isWaitlistHost(input.host, env);
+  const bypass = input.hasAccessToken || input.hasPreviewCookie;
+
+  if (onWaitlist) {
+    if (PRELAUNCH_PUBLIC.has(pathname)) return { action: "pass" };
+    // Root and anything else on the waitlist host shows the landing,
+    // preserving UTM params for attribution.
+    return { action: "rewrite-coming-soon" };
+  }
+
+  if (bypass) return { action: "pass" };
+  if (pathname === "/coming-soon") return { action: "pass" };
+  const search = input.search ?? "";
+  return {
+    action: "redirect-waitlist",
+    url: `https://${waitlistHost(env)}/${search}`,
+  };
+}
+
+/** Constant-time-ish comparison for the preview password. */
+export function previewPasswordMatches(
+  supplied: string | null | undefined,
+  env: PrelaunchEnv
+): boolean {
+  const expected = (env.PREVIEW_PASSWORD ?? "").trim();
+  if (!expected || !supplied) return false;
+  if (supplied.length !== expected.length) return false;
+  let diff = 0;
+  for (let i = 0; i < expected.length; i++) {
+    diff |= supplied.charCodeAt(i) ^ expected.charCodeAt(i);
+  }
+  return diff === 0;
+}
