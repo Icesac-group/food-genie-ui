@@ -7,6 +7,7 @@ import {
   buildWaitlistSource, captureUtm, isValidEmail, joinWaitlist,
   MEALS_PER_WEEK_OPTIONS, WEEKLY_BUDGET_OPTIONS,
 } from "@/lib/api/waitlist";
+import { trackWaitlistSignup } from "@/lib/analytics";
 
 type Status = "idle" | "submitting" | "joined" | "already" | "error";
 
@@ -76,6 +77,7 @@ export default function WaitlistForm({
         ...captureUtm(search),
         consent: true,
       });
+      trackWaitlistSignup(placement, !!result.alreadyOnWaitlist);
       setStatus(result.alreadyOnWaitlist ? "already" : "joined");
     } catch (err) {
       setStatus("error");

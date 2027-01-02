@@ -2,6 +2,7 @@
 import React, { useEffect, useId, useRef, useState } from "react";
 import { X } from "lucide-react";
 import WaitlistForm from "@/components/PageLayout/Home/WaitlistForm";
+import { trackWaitlistModalOpen } from "@/lib/analytics";
 
 /**
  * Join-the-waitlist button + popup modal overlay (nedu, Jan 1 2027).
@@ -71,7 +72,7 @@ export default function WaitlistModalButton({
       <button
         ref={triggerRef}
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={() => { trackWaitlistModalOpen(placement); setOpen(true); }}
         aria-haspopup="dialog"
         className={className}
       >
