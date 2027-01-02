@@ -31,6 +31,20 @@ export function unwrap<T = any>(payload: any): T {
   return (payload && typeof payload === "object" && "data" in payload ? payload.data : payload) as T;
 }
 
+/** Turn an API error body into a user-facing message (never raw JSON). */
+export function parseApiError(status: number, body: string): string {
+  let message = "";
+  try { message = JSON.parse(body)?.message || ""; } catch { message = body; }
+  if (Array.isArray(message)) message = message.join(", ");
+  if (status === 503 && /square|payment/i.test(String(message))) {
+    return "Card payments are temporarily unavailable due to a payment configuration issue on our server. Your card was not charged. Please try again later or choose another payment option.";
+  }
+  if (message && typeof message === "string" && message.length < 300) return message;
+  return status >= 500
+    ? "Something went wrong on our server. Please try again in a moment."
+    : `Request failed (${status}). Please check and try again.`;
+}
+
 export async function http<T = any>(endpoint: string, options: RequestInit = {}): Promise<T> {
   const token = getAccessToken();
   const res = await fetch(getUrl(endpoint), {
@@ -44,7 +58,7 @@ export async function http<T = any>(endpoint: string, options: RequestInit = {})
   });
   if (!res.ok) {
     const message = await res.text().catch(() => "Unknown error");
-    throw new Error(`API Error (${res.status}): ${message}`);
+    throw new Error(parseApiError(res.status, message));
   }
   if (res.status === 204) return undefined as T;
   return res.json();

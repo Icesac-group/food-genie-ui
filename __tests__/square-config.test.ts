@@ -47,3 +47,14 @@ describe("resolveSquareConfig", () => {
     expect(c.problems).toHaveLength(2);
   });
 });
+
+import { squarePostalHint } from "@/lib/square-config";
+describe("squarePostalHint", () => {
+  it("sandbox explains US ZIP test value", () => {
+    expect(squarePostalHint(false)).toMatch(/94103/);
+    expect(squarePostalHint(false)).toMatch(/Canadian postal code/);
+  });
+  it("production explains Canadian postal code", () => {
+    expect(squarePostalHint(true)).toMatch(/Canadian cards accept a Canadian postal code/);
+  });
+});
