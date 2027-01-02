@@ -6,7 +6,8 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { useSubscriptionStore, getWeekOptions, WeekOption } from "@/store/subscriptionStore";
 import { useDeliveryConfigStore } from "@/store/deliveryConfigStore";
-import { getMeals, Meal } from "@/lib/data/mealsData";
+import { getCurrentWeeklyMenu, Meal } from "@/lib/data/mealsData";
+import { MealPrice, SpecialBadge } from "@/components/PageLayout/WeeklyMenu/SpecialBadge";
 import { images } from "@/public/images/images";
 
 const CATEGORIES = ["All", "Rice", "Soups", "Swallows", "Grill", "Light Meals"];
@@ -41,12 +42,13 @@ const MealCard = ({ meal, cartQty, image, onAdd, onRemove }: MealCardProps) => {
     >
       {/* Image */}
       <div className="relative h-44 w-full flex-shrink-0">
-        <Image src={image} alt={meal.name} fill className="object-cover" sizes="(max-width: 640px) 100vw, 50vw" />
+        <Image src={meal.image?.startsWith("https://") ? meal.image : image} alt={meal.name} fill className="object-cover" sizes="(max-width: 640px) 100vw, 50vw" />
         {isAdded && (
           <div className="absolute top-2 left-2 bg-[#FF7C36] text-white rounded-full px-2 py-0.5 font-campton text-xs font-bold shadow flex items-center gap-1">
             <span>✓</span><span>In order</span>
           </div>
         )}
+        {meal.special && <SpecialBadge meal={meal} className="absolute top-2 right-2" />}
         {unavailable && (
           <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
             <span className="bg-white text-[#868686] font-campton text-xs px-3 py-1 rounded-full">Unavailable</span>
@@ -56,7 +58,7 @@ const MealCard = ({ meal, cartQty, image, onAdd, onRemove }: MealCardProps) => {
       <div className="p-4 flex flex-col flex-1">
         <h3 className="font-recoleta text-[#222021] text-base font-medium leading-snug mb-1">{meal.name}</h3>
         <p className="font-campton text-[#868686] text-xs leading-relaxed line-clamp-2 mb-3">{meal.description}</p>
-        <p className="font-recoleta text-[#FF7C36] text-xl font-bold mb-4">${(meal.price / 100).toFixed(2)}</p>
+        <p className="font-recoleta text-[#FF7C36] text-xl font-bold mb-4"><MealPrice meal={meal} originalClassName="text-base" /></p>
         <div className="mt-auto space-y-3">
           <div className="flex items-center justify-between">
             <span className="font-campton text-[#868686] text-xs">Quantity</span>
@@ -143,10 +145,12 @@ const MealSelectionStep = () => {
   const [weekOptions, setWeekOptions] = useState<WeekOption[]>([]);
 
   useEffect(() => { setWeekOptions(getWeekOptions()); }, []);
+  const [menuTitle, setMenuTitle] = useState<string | null>(null);
   useEffect(() => {
-    getMeals()
-      .then((data) => setMeals(data))
-      .catch((err) => setError(err.message || "Failed to load meals"))
+    // Published weekly menu meals (specials merged in), not the full catalogue.
+    getCurrentWeeklyMenu()
+      .then(({ menu, meals }) => { setMeals(meals); setMenuTitle(menu.title ?? null); })
+      .catch(() => setError("No published weekly menu yet. Check back soon — the kitchen is still plating."))
       .finally(() => setLoading(false));
   }, []);
 
@@ -258,7 +262,7 @@ const MealSelectionStep = () => {
               <div className="flex items-center gap-2 flex-1">
                 <CalendarDays className="w-5 h-5 text-[#FF7C36] flex-shrink-0" />
                 <div>
-                  <p className="font-recoleta text-[#222021] text-base font-medium">Order for the Week of {selectedWeek.weekOf}</p>
+                  <p className="font-recoleta text-[#222021] text-base font-medium">Order for the Week of {selectedWeek.weekOf}{menuTitle ? ` — ${menuTitle}` : ""}</p>
                   <p className="font-campton text-[#9B9B9B] text-xs">{selectedWeek.label.split("  ")[1]?.replace(/[()]/g, "")}</p>
                 </div>
               </div>

@@ -1,50 +1,27 @@
 "use client";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import { images } from "@/public/images/images";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
-
-interface MenuItem {
-  id: number;
-  name: string;
-  price: number;
-  image: any;
-}
+import { getWeeklyMenuMeals, Meal } from "@/lib/data/mealsData";
+import { MealPrice, SpecialBadge } from "./SpecialBadge";
 
 const TopMenuCarousel = () => {
   const { FoodMenu } = images();
   const router = useRouter();
   const [currentSlide, setCurrentSlide] = useState(0);
-
-  // Mock top menu items - replace with actual data
-  const topMenuItems: MenuItem[] = [
-    {
-      id: 1,
-      name: "Jollof Rice with Grilled Chicken",
-      price: 4800,
-      image: FoodMenu,
-    },
-    {
-      id: 2,
-      name: "Egusi Soup with Pounded Yam",
-      price: 5200,
-      image: FoodMenu,
-    },
-    {
-      id: 3,
-      name: "Fried Rice & Chicken",
-      price: 4500,
-      image: FoodMenu,
-    },
-    {
-      id: 4,
-      name: "Suya Platter",
-      price: 6500,
-      image: FoodMenu,
-    },
-  ];
+  // Published weekly menu meals, specials first; placeholder until loaded.
+  const [topMenuItems, setTopMenuItems] = useState<Meal[]>([]);
+  useEffect(() => {
+    getWeeklyMenuMeals()
+      .then((meals) => {
+        const sorted = [...meals].sort((a, b) => Number(!!b.special) - Number(!!a.special));
+        if (sorted.length) { setTopMenuItems(sorted.slice(0, 5)); setCurrentSlide(0); }
+      })
+      .catch(() => {});
+  }, []);
 
   const handlePrevious = () => {
     setCurrentSlide((prev) =>
@@ -66,6 +43,7 @@ const TopMenuCarousel = () => {
   };
 
   const currentItem = topMenuItems[currentSlide];
+  if (!currentItem) return null;
 
   return (
     <div className="bg-white rounded-2xl p-8 md:p-10 shadow-lg">
@@ -96,11 +74,12 @@ const TopMenuCarousel = () => {
         {/* Image */}
         <div className="relative w-full aspect-[4/3] rounded-lg overflow-hidden">
           <Image
-            src={currentItem.image}
+            src={currentItem.image?.startsWith("https://") ? currentItem.image : FoodMenu}
             alt={currentItem.name}
             fill
             className="object-cover"
           />
+          {currentItem.special && <SpecialBadge meal={currentItem} className="absolute top-3 left-3" />}
         </div>
 
         {/* Content */}
@@ -110,7 +89,7 @@ const TopMenuCarousel = () => {
               {currentItem.name}
             </h3>
             <p className="font-campton text-[#222021] text-2xl font-semibold">
-              $ {(currentItem.price / 100).toFixed(2)}
+              <MealPrice meal={currentItem} originalClassName="text-lg" />
             </p>
           </div>
 

@@ -15,7 +15,7 @@ export default function page() {
           className="container mx-auto px-5 md:px-[97px] pb-16"
           id="meals-section"
         >
-          <Meals />
+          <Meals source="weekly" />
         </div>
       </div>
       <Testimonials />

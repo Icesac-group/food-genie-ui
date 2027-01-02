@@ -3,7 +3,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  LayoutDashboard, ShoppingBag, Truck, ScanLine, Users, Repeat, UtensilsCrossed, Settings, ShieldAlert,
+  LayoutDashboard, ShoppingBag, Truck, ScanLine, Users, Repeat, UtensilsCrossed, CalendarDays, Settings, ShieldAlert,
 } from "lucide-react";
 import { getAuthState, AuthState } from "@/lib/auth-state";
 
@@ -15,6 +15,7 @@ const NAV = [
   { label: "Customers", href: "/admin/customers", icon: Users },
   { label: "Subscriptions", href: "/admin/subscriptions", icon: Repeat },
   { label: "Meals", href: "/admin/meals", icon: UtensilsCrossed },
+  { label: "Weekly Menu", href: "/admin/weekly-menu", icon: CalendarDays },
   { label: "Settings", href: "/admin/settings", icon: Settings },
 ];
 
