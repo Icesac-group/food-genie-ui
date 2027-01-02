@@ -1,5 +1,6 @@
 "use client";
-import React, { useState } from "react";
+import React from "react";
+import WaitlistForm from "@/components/PageLayout/Home/WaitlistForm";
 import Image from "next/image";
 import Link from "next/link";
 import { images } from "@/public/images/images";
@@ -9,13 +10,6 @@ import { RiTwitterXFill } from "react-icons/ri";
 
 const Footer = () => {
   const { FoodMenu, LogoName } = images();
-  const [email, setEmail] = useState("");
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    console.log("Email submitted:", email);
-    setEmail("");
-  };
 
   const menuLinks = [
     { label: "Browse Meals", href: "/meals" },
@@ -69,39 +63,23 @@ const Footer = () => {
 
                 <div className="relative z-10 px-5 sm:px-8 md:px-16 py-8 md:py-16 text-center">
                   <h2 className="font-recoleta text-white text-lg sm:text-2xl md:text-4xl font-normal mb-2 md:mb-4">
-                    Don't Miss the Next Menu Drop
+                    Launching this spring in Toronto
                   </h2>
                   <p className="font-campton text-white/90 text-xs sm:text-sm md:text-base mb-5 md:mb-8 max-w-2xl mx-auto">
                     Be the first to experience authentic Nigerian cuisine
-                    delivered fresh to your door. Join thousands on our
-                    waitlist.
+                    delivered fresh to your door. Join the waitlist and
+                    we&apos;ll email you the moment we open.
                   </p>
 
-                  <form
-                    onSubmit={handleSubmit}
-                    className="flex flex-col sm:flex-row gap-2 sm:gap-3 max-w-xl mx-auto"
-                  >
-                    <input
-                      type="email"
-                      placeholder="Enter Email Address"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      required
-                      className="flex-1 px-4 md:px-6 py-3 md:py-4 rounded-lg font-campton bg-white text-xs md:text-base text-gray-800 placeholder:text-gray-400 focus:outline-none"
-                    />
-                    <button
-                      type="submit"
-                      className="px-6 md:px-8 py-3 md:py-4 bg-[#FF7C36] hover:bg-[#FF6B1F] active:bg-[#FF5500] text-white font-campton font-medium rounded-lg transition-colors text-xs md:text-base whitespace-nowrap"
-                    >
-                      Join Wait List
-                    </button>
-                  </form>
+                  <div className="max-w-xl mx-auto [&_form]:mx-auto [&_button[type=submit]]:w-full sm:[&_button[type=submit]]:w-auto">
+                    <WaitlistForm placement="footer" tone="dark" />
+                  </div>
                 </div>
               </div>
             </div>
           </div>
         </div>
-        <div className=" mx-auto px-5 md:px-[97px] md:mt-56 mt-30">
+        <div className=" mx-auto px-5 md:px-[97px] md:mt-[25rem] mt-[24rem]">
           <div className="hidden md:flex md:justify-between gap-8 lg:gap-12 mb-12">
             <div className="md:max-w-[350px] lg:max-w-[396px]">
               <Image
