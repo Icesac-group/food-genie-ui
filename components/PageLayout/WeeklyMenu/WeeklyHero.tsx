@@ -5,6 +5,7 @@ import { images } from "@/public/images/images";
 import { Button } from "@/components/ui/button";
 import { Check, Plus, Pencil } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { goToCta } from "@/lib/prelaunch-cta";
 import DeliveryAddressModal from "@/components/PageLayout/WeeklyMenu/Modal/DeliveryAddressModal";
 import DeliveryAddressSummary from "@/components/PageLayout/WeeklyMenu/Modal/DeliveryAddressSummary";
 import TopMenuCarousel from "@/components/PageLayout/WeeklyMenu/TopMenuCarousel";
@@ -115,7 +116,7 @@ const WeeklyHero = () => {
                 </div>
 
                 <Button
-                  onClick={() => router.push("/subscribe")}
+                  onClick={() => goToCta(router, "/subscribe")}
                   className="bg-[#FF7C36] hover:bg-[#FF6B1F] active:bg-[#FF5500] text-white font-campton px-8 py-6 rounded-lg"
                   size="sm"
                 >

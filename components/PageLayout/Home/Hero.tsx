@@ -5,6 +5,7 @@ import { images } from "@/public/images/images";
 import { Button } from "@/components/ui/button";
 import { BadgeCheck, MapPin } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { goToCta } from "@/lib/prelaunch-cta";
 import WaitlistForm from "@/components/PageLayout/Home/WaitlistForm";
 import MealCarousel from "@/components/PageLayout/Home/MealCarousel";
 
@@ -103,7 +104,7 @@ const Hero = () => {
             {/* Secondary: preview the menu while you wait */}
             <div className="flex flex-wrap gap-4 mb-8">
               <Button
-                onClick={() => router.push("/meals")}
+                onClick={() => goToCta(router, "/meals")}
                 variant="outline"
                 className="border-2 border-[#FF7C36] text-[#FF7C36] hover:bg-transparent hover:text-[#FF7C36] font-campton px-4 py-3 text-base rounded-lg bg-transparent"
                 size="lg"

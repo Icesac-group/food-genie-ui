@@ -8,6 +8,7 @@ import { logout } from "@/lib/api/auth";
 import { getProfile } from "@/lib/api/users";
 import { images } from "@/public/images/images";
 import { Menu, X } from "lucide-react";
+import { prelaunchCtaHref, publicPrelaunchEnabled } from "@/lib/prelaunch-cta";
 
 const Header = () => {
   const { logo } = images();
@@ -102,8 +103,8 @@ const Header = () => {
               </>
             ) : (
               <>
-                <Link href="/login" className="text-sm font-campton font-medium text-[#222021] hover:text-[#FF7C36] transition-colors">Log In</Link>
-                <Link href="/signup" className="text-sm font-campton font-medium bg-[#FF7C36] hover:bg-[#FF6B1F] text-white px-5 py-2.5 rounded-lg transition-colors shadow-sm cursor-pointer active:scale-95">Sign Up</Link>
+                <Link href={prelaunchCtaHref("/login", !!auth)} className="text-sm font-campton font-medium text-[#222021] hover:text-[#FF7C36] transition-colors">Log In</Link>
+                <Link href={prelaunchCtaHref("/signup", !!auth)} className="text-sm font-campton font-medium bg-[#FF7C36] hover:bg-[#FF6B1F] text-white px-5 py-2.5 rounded-lg transition-colors shadow-sm cursor-pointer active:scale-95">{publicPrelaunchEnabled() && !auth ? "Join Waitlist" : "Sign Up"}</Link>
               </>
             )}
           </div>
@@ -157,8 +158,8 @@ const Header = () => {
                   </>
                 ) : (
                   <>
-                    <Link href="/login" onClick={() => setMobileMenuOpen(false)} className="block text-center py-2.5 text-base font-medium font-campton text-[#222021] hover:text-[#FF7C36] transition-colors">Log In</Link>
-                    <Link href="/signup" onClick={() => setMobileMenuOpen(false)} className="block text-center py-3 text-base font-medium font-campton bg-[#FF7C36] hover:bg-[#FF6B1F] text-white rounded-lg transition-colors cursor-pointer active:scale-95">Sign Up</Link>
+                    <Link href={prelaunchCtaHref("/login", !!auth)} onClick={() => setMobileMenuOpen(false)} className="block text-center py-2.5 text-base font-medium font-campton text-[#222021] hover:text-[#FF7C36] transition-colors">Log In</Link>
+                    <Link href={prelaunchCtaHref("/signup", !!auth)} onClick={() => setMobileMenuOpen(false)} className="block text-center py-3 text-base font-medium font-campton bg-[#FF7C36] hover:bg-[#FF6B1F] text-white rounded-lg transition-colors cursor-pointer active:scale-95">{publicPrelaunchEnabled() && !auth ? "Join Waitlist" : "Sign Up"}</Link>
                   </>
                 )}
               </div>

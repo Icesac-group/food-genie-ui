@@ -107,3 +107,30 @@ describe("waitlist indexable prelaunch (approved Jan 1 2027)", () => {
     expect(waitlistUrl(env)).toBe("https://waitlist.foodgeniemeals.ca");
   });
 });
+
+describe("prelaunch CTA routing + auth gating (Jan 1 2027 bug)", () => {
+  it("public /signup and /login on main domain redirect to waitlist", () => {
+    for (const p of ["/signup", "/login", "/subscribe"]) {
+      expect(prelaunchDecision({ ...base, host: "www.foodgeniemeals.ca", pathname: p }))
+        .toEqual({ action: "redirect-waitlist", url: "https://waitlist.foodgeniemeals.ca/" });
+    }
+  });
+  it("signed-in/preview still reach /signup and /login (bypass retained)", () => {
+    for (const p of ["/signup", "/login"]) {
+      expect(prelaunchDecision({ ...base, host: "www.foodgeniemeals.ca", pathname: p, hasAccessToken: true }).action).toBe("pass");
+      expect(prelaunchDecision({ ...base, host: "www.foodgeniemeals.ca", pathname: p, hasPreviewCookie: true }).action).toBe("pass");
+    }
+  });
+  it("CTA href goes to waitlist only when public flag on and signed out", async () => {
+    const { prelaunchCtaHref } = await import("@/lib/prelaunch-cta");
+    const old = process.env.NEXT_PUBLIC_PRELAUNCH_MODE;
+    process.env.NEXT_PUBLIC_PRELAUNCH_MODE = "true";
+    expect(prelaunchCtaHref("/subscribe")).toBe("https://waitlist.foodgeniemeals.ca/");
+    expect(prelaunchCtaHref("/signup")).toBe("https://waitlist.foodgeniemeals.ca/");
+    expect(prelaunchCtaHref("/subscribe", true)).toBe("/subscribe");
+    process.env.NEXT_PUBLIC_PRELAUNCH_MODE = "false";
+    expect(prelaunchCtaHref("/subscribe")).toBe("/subscribe");
+    if (old === undefined) delete process.env.NEXT_PUBLIC_PRELAUNCH_MODE;
+    else process.env.NEXT_PUBLIC_PRELAUNCH_MODE = old;
+  });
+});
