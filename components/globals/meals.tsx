@@ -19,6 +19,7 @@ import {
 import { Minus, Plus, X, ShoppingCart } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
+import FavouriteButton from "@/components/favourites/FavouriteButton";
 
 const ITEMS_PER_PAGE = 8;
 
@@ -161,6 +162,7 @@ const Meals = ({ source = "all" }: { source?: "all" | "weekly" }) => {
                       className="object-cover group-hover:scale-105 transition-transform duration-300"
                     />
                     {meal.special && <SpecialBadge meal={meal} className="absolute top-2 left-2" />}
+                    <FavouriteButton mealId={meal._id} mealName={meal.name} className="absolute top-2 right-2" />
                   </div>
                   <h3 className="font-recoleta text-[#222021] text-base font-medium line-clamp-1">
                     {meal.name}
@@ -228,9 +230,12 @@ const Meals = ({ source = "all" }: { source?: "all" | "weekly" }) => {
 
               {/* Name & Price */}
               <div>
-                <h2 className="font-recoleta text-[#222021] text-2xl font-medium mb-1">
-                  {selectedMeal.name}
-                </h2>
+                <div className="flex items-start justify-between gap-4">
+                  <h2 className="font-recoleta text-[#222021] text-2xl font-medium mb-1">
+                    {selectedMeal.name}
+                  </h2>
+                  <FavouriteButton mealId={selectedMeal._id} mealName={selectedMeal.name} />
+                </div>
                 <p className="font-campton text-[#FF7C36] text-xl font-semibold flex items-center gap-3">
                   <MealPrice meal={selectedMeal} originalClassName="text-base" />
                   <SpecialBadge meal={selectedMeal} />

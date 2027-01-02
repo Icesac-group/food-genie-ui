@@ -66,7 +66,14 @@ export default function AdminOverviewPage() {
       <AdminPageHeader
         title="Overview"
         description={stats ? `${stats.totalOrders} orders all time` : "How FoodGenie is doing"}
-      />
+      >
+        <Link
+          href="/admin/insights"
+          className="rounded-full border border-[#FFD4B3] bg-white px-4 py-2 font-campton text-sm font-medium text-[#C24E12] transition-colors hover:bg-[#FFF1E4]"
+        >
+          Meal insights →
+        </Link>
+      </AdminPageHeader>
 
       {loading ? (
         <AdminCard><LoadingState label="Loading overview…" /></AdminCard>
