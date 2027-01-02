@@ -81,12 +81,12 @@ const anchors = [
  */
 export default function ComingSoonPage() {
   return (
-    <main className="min-h-screen bg-[#FFF8EF]">
+    <main className="min-h-screen overflow-x-clip bg-[#FFF8EF]">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd()) }}
       />
-      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-8">
+      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-8">
         <p className="text-center font-recoleta text-3xl text-[#FF7C36]">FoodGenie</p>
         <p className="mt-6 text-center font-campton text-sm font-semibold uppercase tracking-wide text-[#FF7C36]">
           Launching this spring in Toronto
