@@ -78,5 +78,5 @@ export function middleware(request: NextRequest) {
 
 // Configure which routes this middleware should run on
 export const config = {
-  matcher: "/((?!_next/static|_next/image|favicon.ico|public|api).*)",
+  matcher: "/((?!_next/static|_next/image|favicon.ico|public|api|robots.txt|sitemap.xml|opengraph-image|twitter-image|manifest.webmanifest).*)",
 };
