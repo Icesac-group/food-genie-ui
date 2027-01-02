@@ -76,3 +76,11 @@ middleware reads them at request time on the new deployment.
   main, so gating + this indexing change land together in the follow-up PR
   from main. PR #35 SEO is already in main; middleware matcher keeps the
   robots/sitemap/OG exclusions from #35.
+
+## CTA routing (Jan 1 2027)
+Set `NEXT_PUBLIC_PRELAUNCH_MODE=true` alongside `PRELAUNCH_MODE=true` (and
+`NEXT_PUBLIC_WAITLIST_HOST=waitlist.foodgeniemeals.ca`), then redeploy. While
+on, public Get Started / Build Your Week / Sign Up / Log In CTAs go to the
+waitlist landing; signed-in users keep normal targets. Middleware also
+redirects public `/signup`, `/login` and `/subscribe` on the main domain to
+the waitlist host. Launch day: set both flags false and redeploy.

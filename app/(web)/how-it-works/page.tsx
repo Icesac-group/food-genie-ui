@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { prelaunchCtaHref } from "@/lib/prelaunch-cta";
 export const metadata = { title: "How It Works | FoodGenie" };
 const steps = [
   { n: "1", t: "Build Your Week", d: "Choose a minimum of 3 meals for the week before the Thursday cutoff." },
@@ -14,7 +15,7 @@ export default function page() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
         {steps.map((s) => (<div key={s.n} className="bg-[#FFEBC233] rounded-2xl p-6 text-center"><div className="w-11 h-11 mx-auto rounded-full bg-[#FF7C36] text-white font-recoleta text-xl flex items-center justify-center mb-4">{s.n}</div><h2 className="font-recoleta text-[#222021] text-xl mb-2">{s.t}</h2><p className="font-campton text-[#6B6B6B] text-sm leading-relaxed">{s.d}</p></div>))}
       </div>
-      <div className="text-center"><Link href="/subscribe" className="bg-[#FF7C36] hover:bg-[#FF6B1F] text-white font-campton px-8 py-4 rounded-lg inline-block">Build Your Week</Link></div>
+      <div className="text-center"><Link href={prelaunchCtaHref("/subscribe")} className="bg-[#FF7C36] hover:bg-[#FF6B1F] text-white font-campton px-8 py-4 rounded-lg inline-block">Build Your Week</Link></div>
     </div></section>
   );
 }

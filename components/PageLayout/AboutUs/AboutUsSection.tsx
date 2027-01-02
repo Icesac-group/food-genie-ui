@@ -1,4 +1,5 @@
 "use client";
+import { prelaunchCtaHref } from "@/lib/prelaunch-cta";
 import React from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -70,7 +71,7 @@ export default function AboutUsSection() {
             </ul>
             <p className="font-campton text-[#6B6B6B] text-sm md:text-base mb-6">Ready to taste home? Build your week and let us handle the cooking.</p>
             <div className="flex flex-wrap gap-4">
-              <Link href="/subscribe" className="bg-[#FF7C36] hover:bg-[#FF6B1F] text-white font-campton px-8 py-4 rounded-lg">Build Your Week</Link>
+              <Link href={prelaunchCtaHref("/subscribe")} className="bg-[#FF7C36] hover:bg-[#FF6B1F] text-white font-campton px-8 py-4 rounded-lg">Build Your Week</Link>
               <Link href="/meals" className="border-2 border-[#FF7C36] text-[#FF7C36] hover:bg-[#FF7C36] hover:text-white font-campton px-8 py-4 rounded-lg">Browse Full Menu</Link>
             </div>
           </div>
