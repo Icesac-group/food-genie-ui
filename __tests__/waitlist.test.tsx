@@ -268,6 +268,39 @@ describe("Google Sheets CSV import parsing", () => {
     expect(() => parseWaitlistCsv("name,phone\nAda,123")).toThrow(/email column/i);
   });
 
+  it("POSTs { csv } to the import endpoint and maps duplicate/skipped counts", async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse(
+        {
+          success: true,
+          data: { imported: 11, duplicates: 2, skipped: 0, totalRows: 13, errors: [] },
+        },
+        201
+      )
+    );
+    const rows = Array.from({ length: 13 }, (_, i) => ({
+      name: i === 0 ? "Ada, A." : `Person ${i + 1}`,
+      email: `person${i + 1}@example.com`,
+      source: "import:google-sheets-csv",
+      consent: true as const,
+    }));
+    const result = await importWaitlist(rows);
+    expect(result).toEqual({ imported: 11, alreadyOnWaitlist: 2, failed: 0 });
+
+    const { url, body } = lastFetchBody();
+    expect(url).toContain("/waitlist/admin/import");
+    expect(body.entries).toBeUndefined();
+    expect(typeof body.csv).toBe("string");
+    const lines = body.csv.trim().split("\r\n");
+    expect(lines[0]).toBe(
+      "name,email,meals_per_week,weekly_budget,source,utm_source,utm_medium,utm_campaign,consent"
+    );
+    expect(lines).toHaveLength(14);
+    expect(lines[1]).toContain('"Ada, A.",person1@example.com');
+    expect(lines[13]).toContain("person13@example.com");
+    expect(lines[13]).toContain(",yes");
+  });
+
   it("falls back to per-row joins when there is no import endpoint", async () => {
     fetchMock
       .mockResolvedValueOnce(jsonResponse({ message: "Not Found (404)" }, 404))

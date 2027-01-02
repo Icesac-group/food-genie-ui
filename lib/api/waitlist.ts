@@ -12,8 +12,9 @@ import { http, unwrap } from "./http";
 // (404) we fall back to GET /waitlist with the same admin token. Parsing is
 // tolerant of bare arrays and wrapped/paginated payloads, like lib/api/admin.
 //
-// Import: POST /waitlist/admin/import { entries: [...] } when available;
-// on 404/405 we fall back to joining each row through POST /waitlist.
+// Import: POST /waitlist/admin/import { csv: "..." } (the backend also
+// accepts a multipart `file` upload); on 404/405 we fall back to joining
+// each row through POST /waitlist.
 
 // Survey options mirrored from the original launch popup. The budget ranges
 // are kept exactly as they were there (note the $120-$159 gap is deliberate
@@ -375,6 +376,37 @@ export interface ImportWaitlistResult {
   failed: number;
 }
 
+function importCsvCell(value: unknown): string {
+  const text = value === null || value === undefined ? "" : String(value);
+  return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+
+/**
+ * Serialize parsed rows back to CSV for the backend import endpoint, which
+ * accepts { csv: "..." } JSON or a multipart file, not an entries array.
+ * Headers match what the backend importer maps (and Export CSV produces).
+ */
+export function waitlistRowsToImportCsv(rows: ParsedWaitlistCsv["rows"]): string {
+  const header = [
+    "name", "email", "meals_per_week", "weekly_budget", "source",
+    "utm_source", "utm_medium", "utm_campaign", "consent",
+  ];
+  const lines = rows.map((row) =>
+    [
+      importCsvCell(row.name ?? ""),
+      importCsvCell(row.email),
+      importCsvCell(row.mealsPerWeek ?? ""),
+      importCsvCell(row.weeklyBudget ?? ""),
+      importCsvCell(row.source),
+      importCsvCell(row.utmSource ?? ""),
+      importCsvCell(row.utmMedium ?? ""),
+      importCsvCell(row.utmCampaign ?? ""),
+      row.consent ? "yes" : "no",
+    ].join(",")
+  );
+  return [header.join(","), ...lines].join("\r\n") + "\r\n";
+}
+
 /**
  * Import parsed rows. Prefers the bulk admin endpoint; falls back to joining
  * each row via POST /waitlist when the backend has no import route yet.
@@ -388,12 +420,14 @@ export async function importWaitlist(
     const data = unwrap(
       await http("/waitlist/admin/import", {
         method: "POST",
-        body: JSON.stringify({ entries: rows }),
+        body: JSON.stringify({ csv: waitlistRowsToImportCsv(rows) }),
       })
     );
     const imported = Number(data?.imported ?? data?.created ?? data?.added);
-    const already = Number(data?.alreadyOnWaitlist ?? data?.duplicates ?? data?.skipped);
-    const failed = Number(data?.failed ?? data?.errors?.length);
+    // Backend report: duplicates = already on the list (or repeated in the
+    // file), skipped = invalid email / no consent / could not save.
+    const already = Number(data?.alreadyOnWaitlist ?? data?.duplicates ?? 0);
+    const failed = Number(data?.failed ?? data?.skipped ?? data?.errors?.length);
     if (Number.isFinite(imported)) {
       return {
         imported,
