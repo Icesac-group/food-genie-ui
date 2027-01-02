@@ -215,6 +215,14 @@ export default function AdminOrderDetailPage({ params }: { params: Promise<{ id:
                       >
                         Cancel order
                       </button>
+                    ) : status === "dispatched" ? (
+                      <Link
+                        key={status}
+                        href={`/admin/dispatch?code=${order.shortCode}`}
+                        className="min-h-0 text-center rounded-full bg-[#FF7C36] hover:bg-[#FF6B1F] text-white font-campton text-sm font-semibold px-5 py-2.5"
+                      >
+                        Dispatch with driver details
+                      </Link>
                     ) : (
                       <button
                         key={status}
@@ -284,13 +292,22 @@ export default function AdminOrderDetailPage({ params }: { params: Promise<{ id:
                   Notes: <span className="text-[#222021]">{order.notes}</span>
                 </p>
               )}
-              {(order.driver?.assignedAt || order.outForDeliveryAt || order.deliveredAt) && (
+              {(order.packedAt || order.pickedUpAt || order.dispatchedAt || order.driver?.assignedAt || order.outForDeliveryAt || order.deliveredAt) && (
                 <div className="pt-2 border-t border-[#F0E2D4] space-y-1">
-                  {order.driver?.assignedAt && (
-                    <p className="text-[#868686]">Driver assigned: <span className="text-[#222021]">{formatDateTime(order.driver.assignedAt)}</span></p>
+                  {order.packedAt && (
+                    <p className="text-[#868686]">Packed: <span className="text-[#222021]">{formatDateTime(order.packedAt)}</span></p>
                   )}
-                  {order.outForDeliveryAt && (
-                    <p className="text-[#868686]">Out for delivery: <span className="text-[#222021]">{formatDateTime(order.outForDeliveryAt)}</span></p>
+                  {order.pickedUpAt && (
+                    <p className="text-[#868686]">Picked up: <span className="text-[#222021]">{formatDateTime(order.pickedUpAt)}</span></p>
+                  )}
+                  {(order.dispatchedAt || order.outForDeliveryAt) && (
+                    <p className="text-[#868686]">Dispatched: <span className="text-[#222021]">{formatDateTime(order.dispatchedAt ?? order.outForDeliveryAt)}</span></p>
+                  )}
+                  {order.dispatchEta && (
+                    <p className="text-[#868686]">ETA: <span className="text-[#222021]">{formatDateTime(order.dispatchEta)}</span></p>
+                  )}
+                  {order.dispatchNotes && (
+                    <p className="text-[#868686]">Dispatch notes: <span className="text-[#222021]">{order.dispatchNotes}</span></p>
                   )}
                   {order.deliveredAt && (
                     <p className="text-[#868686]">Delivered: <span className="text-[#222021]">{formatDateTime(order.deliveredAt)}</span></p>
@@ -312,6 +329,9 @@ export default function AdminOrderDetailPage({ params }: { params: Promise<{ id:
                         {order.driver.phone}
                       </a>
                     </>
+                  )}
+                  {order.driver.vehicle && (
+                    <span className="block text-xs text-[#868686] mt-0.5">Vehicle: {order.driver.vehicle}</span>
                   )}
                   {order.driver.assignedAt && (
                     <span className="block text-xs text-[#868686] mt-0.5">

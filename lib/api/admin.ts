@@ -12,6 +12,9 @@ export type OrderStatus =
   | "paid"
   | "confirmed"
   | "preparing"
+  | "packed"
+  | "picked_up"
+  | "dispatched"
   | "out_for_delivery"
   | "delivered"
   | "completed"
@@ -22,6 +25,9 @@ export const ORDER_STATUSES: OrderStatus[] = [
   "paid",
   "confirmed",
   "preparing",
+  "packed",
+  "picked_up",
+  "dispatched",
   "out_for_delivery",
   "delivered",
   "completed",
@@ -35,6 +41,9 @@ export const STATUS_LABELS: Record<string, string> = {
   paid: "Paid",
   confirmed: "Confirmed",
   preparing: "Preparing",
+  packed: "Packed",
+  picked_up: "Picked up",
+  dispatched: "Dispatched",
   out_for_delivery: "Out for delivery",
   delivered: "Delivered",
   completed: "Completed",
@@ -48,6 +57,9 @@ export const STATUS_BADGE_CLASSES: Record<string, string> = {
   paid: "bg-sky-100 text-sky-800 border-sky-200",
   confirmed: "bg-[#FFE8D9] text-[#C24E12] border-[#FFD4B3]",
   preparing: "bg-[#FFE8D9] text-[#C24E12] border-[#FFD4B3]",
+  packed: "bg-amber-100 text-amber-800 border-amber-200",
+  picked_up: "bg-sky-100 text-sky-800 border-sky-200",
+  dispatched: "bg-violet-100 text-violet-800 border-violet-200",
   out_for_delivery: "bg-violet-100 text-violet-800 border-violet-200",
   delivered: "bg-green-100 text-green-800 border-green-200",
   completed: "bg-green-100 text-green-800 border-green-200",
@@ -67,7 +79,10 @@ const TRANSITIONS: Record<string, OrderStatus[]> = {
   pending: ["confirmed", "canceled"],
   paid: ["confirmed", "preparing", "canceled"],
   confirmed: ["preparing", "canceled"],
-  preparing: ["out_for_delivery", "canceled"],
+  preparing: ["packed", "canceled"],
+  packed: ["picked_up", "canceled"],
+  picked_up: ["dispatched"],
+  dispatched: ["delivered"],
   out_for_delivery: ["delivered"],
   delivered: [],
   completed: [],
@@ -239,6 +254,7 @@ export interface StatusHistoryEntry {
 export interface OrderDriver {
   name?: string;
   phone?: string;
+  vehicle?: string;
   assignedAt?: string;
 }
 
@@ -255,6 +271,11 @@ export interface AdminOrder {
   shortCode: string;
   notifications: NotificationEntry[];
   driver?: OrderDriver;
+  packedAt?: string;
+  pickedUpAt?: string;
+  dispatchedAt?: string;
+  dispatchEta?: string;
+  dispatchNotes?: string;
   outForDeliveryAt?: string;
   deliveredAt?: string;
   customer: AdminCustomerRef;
@@ -377,9 +398,15 @@ export function normalizeOrder(raw: any): AdminOrder {
       ? {
           name: driverRaw?.name ?? raw?.driverName,
           phone: driverRaw?.phone ?? raw?.driverPhone,
-          assignedAt: driverRaw?.assignedAt ?? raw?.driverAssignedAt,
+          vehicle: driverRaw?.vehicle ?? raw?.driverVehicle,
+          assignedAt: driverRaw?.assignedAt ?? raw?.assignedAt ?? raw?.driverAssignedAt,
         }
       : undefined,
+    packedAt: raw?.packedAt,
+    pickedUpAt: raw?.pickedUpAt,
+    dispatchedAt: raw?.dispatchedAt,
+    dispatchEta: raw?.dispatchEta,
+    dispatchNotes: raw?.dispatchNotes,
     outForDeliveryAt: raw?.outForDeliveryAt,
     deliveredAt: raw?.deliveredAt,
     customer: customerRef(raw?.userId, raw?.user ?? raw?.customer),
@@ -707,16 +734,47 @@ export function extractNotifications(raw: any): NotificationEntry[] {
   return [];
 }
 
+export type DispatchStage = "packed" | "picked_up" | "dispatched";
+
+export interface DispatchDetails {
+  driverName: string;
+  driverPhone: string;
+  driverVehicle?: string;
+  eta?: string;
+  notes?: string;
+}
+
 export interface DispatchResult {
   order: AdminOrder;
   notifications: NotificationEntry[];
+  alreadyAtStage?: boolean;
 }
 
-/** POST /orders/admin/dispatch { code } — mark an order dispatched by short code. */
-export async function dispatchOrder(code: string): Promise<DispatchResult> {
+/**
+ * POST /orders/admin/dispatch { code, stage, ...details }
+ * Flow: preparing -> packed -> picked_up -> dispatched -> delivered.
+ * Dispatching requires driver name + phone; vehicle/ETA/notes optional.
+ */
+export async function advanceDispatchStage(
+  code: string,
+  stage: DispatchStage,
+  details?: DispatchDetails
+): Promise<DispatchResult> {
   const data = unwrap(await http("/orders/admin/dispatch", {
     method: "POST",
-    body: JSON.stringify({ code: code.trim().toUpperCase() }),
+    body: JSON.stringify({
+      code: code.trim().toUpperCase(),
+      stage,
+      ...(stage === "dispatched" && details
+        ? {
+            driverName: details.driverName.trim(),
+            driverPhone: details.driverPhone.trim(),
+            driverVehicle: details.driverVehicle?.trim() || undefined,
+            eta: details.eta || undefined,
+            notes: details.notes?.trim() || undefined,
+          }
+        : {}),
+    }),
   }));
   const order = normalizeOrder(data?.order ?? data);
   const notifications = extractNotifications(
@@ -725,7 +783,12 @@ export async function dispatchOrder(code: string): Promise<DispatchResult> {
   return {
     order,
     notifications: notifications.length > 0 ? notifications : order.notifications,
+    alreadyAtStage: data?.alreadyAtStage,
   };
+}
+
+export async function dispatchOrder(code: string, details: DispatchDetails): Promise<DispatchResult> {
+  return advanceDispatchStage(code, "dispatched", details);
 }
 
 /** Pull a dispatch code out of scanned text (bare code or dispatch URL). */

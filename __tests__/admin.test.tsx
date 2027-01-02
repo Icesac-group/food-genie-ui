@@ -22,7 +22,10 @@ describe("nextStatuses", () => {
     expect(nextStatuses("pending")).toEqual(["confirmed", "canceled"]);
     expect(nextStatuses("paid")).toEqual(["confirmed", "preparing", "canceled"]);
     expect(nextStatuses("confirmed")).toEqual(["preparing", "canceled"]);
-    expect(nextStatuses("preparing")).toEqual(["out_for_delivery", "canceled"]);
+    expect(nextStatuses("preparing")).toEqual(["packed", "canceled"]);
+    expect(nextStatuses("packed")).toEqual(["picked_up", "canceled"]);
+    expect(nextStatuses("picked_up")).toEqual(["dispatched"]);
+    expect(nextStatuses("dispatched")).toEqual(["delivered"]);
     expect(nextStatuses("out_for_delivery")).toEqual(["delivered"]);
   });
 
@@ -33,6 +36,24 @@ describe("nextStatuses", () => {
     expect(nextStatuses("whatever")).toEqual([]);
     expect(nextStatuses(null)).toEqual([]);
     expect(nextStatuses(undefined)).toEqual([]);
+  });
+});
+
+describe("normalizeOrder dispatch details", () => {
+  it("keeps packed/picked_up/dispatched stamps, vehicle, ETA and notes", () => {
+    const order = normalizeOrder({
+      _id: "507f1f77bcf86cd799439011", status: "dispatched",
+      driverName: "Sam", driverPhone: "416-555-0100", driverVehicle: "Grey Corolla",
+      packedAt: "2027-01-02T20:00:00Z", pickedUpAt: "2027-01-02T20:10:00Z",
+      dispatchedAt: "2027-01-02T20:15:00Z", dispatchEta: "2027-01-02T21:00:00Z",
+      dispatchNotes: "Call on arrival", assignedAt: "2027-01-02T20:15:00Z",
+    });
+    expect(order.driver).toMatchObject({ name: "Sam", vehicle: "Grey Corolla", assignedAt: "2027-01-02T20:15:00Z" });
+    expect(order.packedAt).toBe("2027-01-02T20:00:00Z");
+    expect(order.pickedUpAt).toBe("2027-01-02T20:10:00Z");
+    expect(order.dispatchedAt).toBe("2027-01-02T20:15:00Z");
+    expect(order.dispatchEta).toBe("2027-01-02T21:00:00Z");
+    expect(order.dispatchNotes).toBe("Call on arrival");
   });
 });
 
