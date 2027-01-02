@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { Check, Clock, Heart, Users } from "lucide-react";
-import MealCarousel from "@/components/PageLayout/Home/MealCarousel";
-import WaitlistForm from "@/components/PageLayout/Home/WaitlistForm";
+import MealStripCarousel from "@/components/PageLayout/Home/MealStripCarousel";
+import WaitlistModalButton from "@/components/PageLayout/Home/WaitlistModal";
 import FAQ from "@/components/globals/Faq";
+import Footer from "@/components/globals/Footer";
 import { faqJsonLd, waitlistMetadata } from "@/lib/seo";
 
 // Indexable pre-launch (approved Jan 1 2027): canonical points at the
@@ -72,9 +73,11 @@ const anchors = [
  * Public pre-launch landing, served on waitlist.foodgeniemeals.ca (middleware
  * rewrites that host here) and at /coming-soon on the main domain.
  * Deliberately outside the (web) layout: no main-site nav while gated.
- * Below the hero and waitlist form it carries the main site's explanation
- * content — what FoodGenie is, How It Works, Our Story and the FAQ API —
- * so the page answers questions, not just collects emails.
+ * The meal strip carousel lives on this page (4-6 dishes visible,
+ * auto-scrolling to reveal the rest); every Join the waitlist button opens
+ * the waitlist form in a popup modal overlay. Below the hero it carries
+ * the main site's explanation content — what FoodGenie is, How It Works,
+ * Our Story, the exact FAQ div from the main site, and the main footer.
  */
 export default function ComingSoonPage() {
   return (
@@ -83,7 +86,7 @@ export default function ComingSoonPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd()) }}
       />
-      <div className="mx-auto max-w-5xl px-4 py-10 sm:px-8">
+      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-8">
         <p className="text-center font-recoleta text-3xl text-[#FF7C36]">FoodGenie</p>
         <p className="mt-6 text-center font-campton text-sm font-semibold uppercase tracking-wide text-[#FF7C36]">
           Launching this spring in Toronto
@@ -114,15 +117,14 @@ export default function ComingSoonPage() {
           ))}
         </nav>
 
-        <div id="join" className="mt-10 grid scroll-mt-10 items-start gap-8 md:grid-cols-2">
-          <MealCarousel />
-          <div className="rounded-3xl bg-white p-6 shadow-sm">
-            <h2 className="font-recoleta text-2xl text-[#222021]">Join the waitlist</h2>
-            <p className="mb-5 mt-1 font-campton text-sm text-[#5C554E]">
-              Tell us how many meals a week you would want — it helps us plan
-              the first menu.
+        {/* Meal strip: 4-6 dishes visible, auto-scrolls to reveal the rest */}
+        <div id="join" className="mt-10 scroll-mt-10">
+          <MealStripCarousel />
+          <div className="mt-8 text-center">
+            <WaitlistModalButton placement="waitlist-hero" />
+            <p className="mt-3 font-campton text-sm text-[#8A8078]">
+              Launching this spring in Toronto — waitlist members get first access.
             </p>
-            <WaitlistForm placement="waitlist-subdomain" tone="light" />
           </div>
         </div>
       </div>
@@ -186,12 +188,7 @@ export default function ComingSoonPage() {
             ))}
           </div>
           <div className="mt-10 text-center">
-            <a
-              href="#join"
-              className="inline-block rounded-lg bg-[#FF7C36] px-8 py-4 font-campton font-medium text-white transition-colors hover:bg-[#FF6B1F]"
-            >
-              Join the waitlist
-            </a>
+            <WaitlistModalButton placement="waitlist-how-it-works" />
             <p className="mt-3 font-campton text-sm text-[#8A8078]">
               Launching this spring in Toronto — waitlist members get first access.
             </p>
@@ -243,12 +240,12 @@ export default function ComingSoonPage() {
         </div>
       </section>
 
-      {/* FAQs — same FAQ API component as the main site */}
+      {/* FAQs — the exact FAQ div/component from the main site */}
       <section id="faqs" className="scroll-mt-10">
         <FAQ />
       </section>
 
-      <div className="mx-auto max-w-5xl px-4 pb-10 sm:px-8">
+      <div className="mx-auto max-w-5xl px-4 pb-4 sm:px-8">
         <div className="rounded-3xl bg-[#222021] px-6 py-10 text-center">
           <h2 className="font-recoleta text-2xl text-white sm:text-3xl">
             Taste home this spring.
@@ -257,29 +254,14 @@ export default function ComingSoonPage() {
             Join the waitlist and we will email you first when founding spots
             open in Toronto.
           </p>
-          <a
-            href="#join"
-            className="mt-6 inline-block rounded-lg bg-[#FF7C36] px-8 py-4 font-campton font-medium text-white transition-colors hover:bg-[#FF6B1F]"
-          >
-            Join the waitlist
-          </a>
+          <div className="mt-6">
+            <WaitlistModalButton placement="waitlist-final-cta" />
+          </div>
         </div>
-
-        <footer className="mt-12 text-center font-campton text-xs text-[#8A8078]">
-          <a className="underline" href="/privacy">Privacy</a>
-          {" · "}
-          <a className="underline" href="/terms">Terms</a>
-          {" · "}
-          <a className="underline" href="/cookies">Cookies</a>
-          {" · "}
-          <a className="underline" href="/refund">Refunds</a>
-          {" · "}
-          <a className="underline" href="/contact">Contact</a>
-          {" · "}
-          <a className="underline" href="#faqs">FAQs</a>
-          <p className="mt-2">Fresh Nigerian Meals in Toronto · order@foodgeniemeals.ca</p>
-        </footer>
       </div>
+
+      {/* Main-site footer, its banner button opens the same modal */}
+      <Footer waitlistCta="modal" />
     </main>
   );
 }
