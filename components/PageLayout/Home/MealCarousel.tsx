@@ -2,7 +2,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { images } from "@/public/images/images";
+import { CAROUSEL_DISHES, mealImageFor } from "@/lib/meal-images";
 import { getMeals } from "@/lib/data/mealsData";
 
 interface Slide {
@@ -10,20 +10,16 @@ interface Slide {
   image: any;
 }
 
-// Dishes from the original launch popup, in popup order. Real meals from the
-// backend (GET /meals) replace these as soon as they load, matched by name
-// first so ewedu/okpa/beans and yam/bitterleaf lead when they exist there.
-// Fallback photos are the site's existing food images, not dish-specific
-// shots; swap in real dish photos when the menu is published.
-const POPUP_DISHES = ["Ewedu Soup", "Okpa", "Beans and Yam", "Bitterleaf Soup"];
+// Dishes from the original launch popup, in popup order, with generated
+// dish-specific art (lib/meal-images). Real meals from the backend
+// (GET /meals) replace these as soon as they load, matched by name first so
+// ewedu/okpa/beans and yam/bitterleaf lead when they exist there.
 const MATCH_KEYWORDS = ["ewedu", "okpa", "beans", "bitterleaf", "bitter leaf", "egusi", "jollof", "afang"];
 
 /** Meal carousel mirroring the original launch popup. */
 export default function MealCarousel() {
-  const { FoodMenu, buildMenuImg, choosePlanImg, cookDeliverImg } = images();
-  const fallbackImages = [FoodMenu, buildMenuImg, choosePlanImg, cookDeliverImg];
   const [slides, setSlides] = useState<Slide[]>(
-    POPUP_DISHES.map((title, i) => ({ title, image: fallbackImages[i % fallbackImages.length] }))
+    CAROUSEL_DISHES.map((d) => ({ title: d.title, image: d.image.src }))
   );
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -43,11 +39,11 @@ export default function MealCarousel() {
           .filter((m) => m.name.trim())
           .sort((a, b) => rank(a.name) - rank(b.name))
           .slice(0, 6)
-          .map((m, i) => ({
+          .map((m) => ({
             title: m.name,
             image: m.image?.startsWith("https://")
               ? m.image
-              : fallbackImages[i % fallbackImages.length],
+              : mealImageFor(m.name)?.src ?? CAROUSEL_DISHES[0].image.src,
           }));
         if (real.length > 0) {
           setSlides(real);

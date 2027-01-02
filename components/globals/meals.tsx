@@ -20,6 +20,7 @@ import { Minus, Plus, X, ShoppingCart } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import FavouriteButton from "@/components/favourites/FavouriteButton";
+import { mealImageFor } from "@/lib/meal-images";
 
 const ITEMS_PER_PAGE = 8;
 
@@ -156,8 +157,8 @@ const Meals = ({ source = "all" }: { source?: "all" | "weekly" }) => {
                 <div className="p-4 flex flex-col h-full">
                   <div className="relative h-48 w-full mb-2 overflow-hidden rounded-lg">
                     <Image
-                      src={meal.image?.startsWith("https://") ? meal.image : FoodMenu}
-                      alt={meal.name}
+                      src={meal.image?.startsWith("https://") ? meal.image : mealImageFor(meal.name)?.src ?? FoodMenu}
+                      alt={mealImageFor(meal.name)?.alt ?? meal.name}
                       fill
                       className="object-cover group-hover:scale-105 transition-transform duration-300"
                     />
@@ -220,8 +221,8 @@ const Meals = ({ source = "all" }: { source?: "all" | "weekly" }) => {
               {/* Image */}
               <div className="relative w-full aspect-video rounded-xl overflow-hidden">
                 <Image
-                  src={FoodMenu}
-                  alt={selectedMeal.name}
+                  src={selectedMeal.image?.startsWith("https://") ? selectedMeal.image : mealImageFor(selectedMeal.name)?.src ?? FoodMenu}
+                  alt={mealImageFor(selectedMeal.name)?.alt ?? selectedMeal.name}
                   fill
                   className="object-cover"
                   sizes="(max-width: 600px) 100vw, 600px"
