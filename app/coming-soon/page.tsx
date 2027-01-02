@@ -86,7 +86,7 @@ export default function ComingSoonPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd()) }}
       />
-      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-8">
+      <div className="mx-auto max-w-7xl px-4 pt-10 sm:px-8">
         <p className="text-center font-recoleta text-3xl text-[#FF7C36]">FoodGenie</p>
         <p className="mt-6 text-center font-campton text-sm font-semibold uppercase tracking-wide text-[#FF7C36]">
           Launching this spring in Toronto
@@ -117,8 +117,11 @@ export default function ComingSoonPage() {
           ))}
         </nav>
 
-        {/* Meal strip: 4-6 dishes visible, auto-scrolls to reveal the rest */}
-        <div id="join" className="mt-10 scroll-mt-10">
+      </div>
+
+      {/* Meal strip: white band edge to edge, large dishes contained inside */}
+      <div id="join" className="mt-10 scroll-mt-10 bg-white py-8 sm:py-10">
+        <div className="mx-auto max-w-7xl px-4 sm:px-8">
           <MealStripCarousel />
           <div className="mt-8 text-center">
             <WaitlistModalButton placement="waitlist-hero" />
