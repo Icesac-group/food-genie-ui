@@ -260,10 +260,10 @@ const Footer = () => {
             <p className="font-campton text-white/50 text-xs md:text-sm text-center">
               © {new Date().getFullYear()} FoodGenie. Fresh Nigerian Meals in Toronto |{" "}
               <a
-                href="mailto:order@foodgenie.ca"
+                href="mailto:order@foodgeniemeals.ca"
                 className="hover:text-white transition-colors"
               >
-                order@foodgenie.ca
+                order@foodgeniemeals.ca
               </a>
             </p>
           </div>
