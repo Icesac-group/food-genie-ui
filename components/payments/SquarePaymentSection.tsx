@@ -6,6 +6,7 @@ import { Lock, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { getAccessToken } from "@/lib/api/http";
 import { listSavedCards, deleteSavedCard, SavedCardInfo } from "@/lib/api/payments";
+import { squareConfig } from "@/lib/square-config";
 
 export interface SquarePaymentChoice {
   sourceId?: string;
@@ -19,10 +20,16 @@ export interface SquarePaymentHandle {
   isConfigured: boolean;
 }
 
-const APP_ID = process.env.NEXT_PUBLIC_SQUARE_APPLICATION_ID;
-const LOCATION_ID = process.env.NEXT_PUBLIC_SQUARE_LOCATION_ID;
-const IS_PROD = process.env.NEXT_PUBLIC_SQUARE_ENVIRONMENT === "production";
-export const squareConfigured = Boolean(APP_ID && LOCATION_ID);
+const { appId: APP_ID, locationId: LOCATION_ID, isProd: IS_PROD } = squareConfig;
+export const squareConfigured = squareConfig.configured;
+if (!squareConfigured && typeof window !== "undefined") {
+  console.error(
+    "[FoodGenie] Square card payments are not configured correctly:\n" +
+      squareConfig.problems.map((p) => ` - ${p}`).join("\n") +
+      "\nSet NEXT_PUBLIC_SQUARE_APPLICATION_ID, NEXT_PUBLIC_SQUARE_LOCATION_ID and " +
+      "NEXT_PUBLIC_SQUARE_ENVIRONMENT (sandbox|production) in the hosting env, then redeploy.",
+  );
+}
 
 declare global { interface Window { Square?: any } }
 
@@ -75,7 +82,16 @@ const SquarePaymentSection = forwardRef<SquarePaymentHandle, { idPrefix?: string
           cardRef.current = card;
           setReady(true);
         } catch (e: any) {
-          if (!cancelled) setLoadError(e?.message || "Square card form failed to load");
+          if (!cancelled) {
+            const raw = e?.message || "";
+            if (/applicationId|locationId/i.test(raw)) {
+              console.error("[FoodGenie] Square rejected its configuration:", raw,
+                "Check NEXT_PUBLIC_SQUARE_APPLICATION_ID / NEXT_PUBLIC_SQUARE_LOCATION_ID / NEXT_PUBLIC_SQUARE_ENVIRONMENT in the hosting env, then redeploy.");
+              setLoadError("Card payments are temporarily unavailable due to a configuration issue. Please try again later or choose another payment option.");
+            } else {
+              setLoadError(raw || "Square card form failed to load");
+            }
+          }
         }
       })();
       return () => { cancelled = true; cardRef.current?.destroy?.().catch(() => {}); };
@@ -122,7 +138,7 @@ const SquarePaymentSection = forwardRef<SquarePaymentHandle, { idPrefix?: string
       return (
         <div className="p-4 bg-[#FFF9F0] border border-[#FFD4B3] rounded-lg">
           <p className="font-campton text-sm text-[#868686]">
-            Card payments are being set up (Square sandbox keys not configured yet).
+            Card payments are temporarily unavailable (Square is not configured correctly yet). Please try again later or choose another payment option.
             Your card details are never entered or stored on FoodGenie.
           </p>
         </div>
@@ -167,7 +183,7 @@ const SquarePaymentSection = forwardRef<SquarePaymentHandle, { idPrefix?: string
             </div>
             <label className="flex items-start gap-2 cursor-pointer">
               <input type="checkbox" checked={saveCard} onChange={(e) => setSaveCard(e.target.checked)}
-                className="mt-1 accent-[#FF7C36]" />
+                className="mt-1 h-4 w-4 min-h-0 shrink-0 accent-[#FF7C36]" />
               <span className="font-campton text-sm text-[#222021]">
                 Save this card with Square for future orders. FoodGenie only keeps the
                 brand and last 4 digits; you can remove it anytime.
