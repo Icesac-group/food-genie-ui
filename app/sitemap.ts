@@ -9,10 +9,13 @@ import { PUBLIC_ROUTES, SITE_URL, WAITLIST_URL, isPrelaunch, isWaitlistHostName 
 // - Launch: public routes plus every meal detail page from the API, so dish
 //   searches (egusi soup Toronto, okpa Toronto...) land on real pages.
 export default async function sitemap(
-  hostOverride?: string | null
+  hostOverride?: unknown
 ): Promise<MetadataRoute.Sitemap> {
-  let host = hostOverride;
-  if (host === undefined) {
+  // Next.js invokes sitemap()/robots() with a props object during
+  // prerendering, not a host string: only a string override counts,
+  // anything else falls back to the request host header.
+  let host: string | null = typeof hostOverride === "string" ? hostOverride : null;
+  if (typeof hostOverride !== "string") {
     try {
       host = (await headers()).get("host");
     } catch {
@@ -41,7 +44,7 @@ export default async function sitemap(
     priority: r.priority,
   }));
 
-  const api = process.env.NEXT_PUBLIC_API_URL;
+  const api = typeof process.env.NEXT_PUBLIC_API_URL === "string" ? process.env.NEXT_PUBLIC_API_URL.trim() : "";
   if (api) {
     try {
       const res = await fetch(`${api.replace(/\/$/, "")}/meals`, {

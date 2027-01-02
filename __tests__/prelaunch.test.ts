@@ -108,6 +108,15 @@ describe("waitlist indexable prelaunch (approved Jan 1 2027)", () => {
   });
 });
 
+describe("non-string env/host regression", () => {
+  it("boolean env and object host do not crash", () => {
+    expect(prelaunchEnabled({ PRELAUNCH_MODE: true })).toBe(true);
+    expect(prelaunchEnabled({ PRELAUNCH_MODE: false })).toBe(false);
+    expect(isWaitlistHost({} as never, env)).toBe(false);
+    expect(isWaitlistHost("waitlist.foodgeniemeals.ca", { WAITLIST_HOST: 42 })).toBe(false);
+  });
+});
+
 describe("prelaunch CTA routing + auth gating (Jan 1 2027 bug)", () => {
   it("public /signup and /login on main domain redirect to waitlist", () => {
     for (const p of ["/signup", "/login", "/subscribe"]) {

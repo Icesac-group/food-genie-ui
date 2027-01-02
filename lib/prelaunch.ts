@@ -21,29 +21,34 @@
 export const PREVIEW_COOKIE = "fg_preview";
 
 export interface PrelaunchEnv {
-  [key: string]: string | undefined;
-  PRELAUNCH_MODE?: string;
-  WAITLIST_HOST?: string;
-  PREVIEW_PASSWORD?: string;
+  [key: string]: unknown;
+  PRELAUNCH_MODE?: unknown;
+  WAITLIST_HOST?: unknown;
+  PREVIEW_PASSWORD?: unknown;
+}
+
+/** Coerce env/host values defensively: non-strings must never crash. */
+export function envString(value: unknown): string {
+  return typeof value === "string" ? value : value == null ? "" : String(value);
 }
 
 export function prelaunchEnabled(env: PrelaunchEnv): boolean {
-  return /^(1|true|yes|on)$/i.test((env.PRELAUNCH_MODE ?? "").trim());
+  return /^(1|true|yes|on)$/i.test(envString(env?.PRELAUNCH_MODE).trim());
 }
 
 export function waitlistHost(env: PrelaunchEnv): string {
-  return (env.WAITLIST_HOST ?? "waitlist.foodgeniemeals.ca")
+  return (envString(env?.WAITLIST_HOST).trim() || "waitlist.foodgeniemeals.ca")
     .trim()
     .toLowerCase()
     .replace(/^https?:\/\//, "")
     .replace(/\/.*$/, "");
 }
 
-export function normalizeHost(host: string | null | undefined): string {
-  return (host ?? "").trim().toLowerCase().split(":")[0];
+export function normalizeHost(host: unknown): string {
+  return (typeof host === "string" ? host : "").trim().toLowerCase().split(":")[0];
 }
 
-export function isWaitlistHost(host: string | null | undefined, env: PrelaunchEnv): boolean {
+export function isWaitlistHost(host: unknown, env: PrelaunchEnv): boolean {
   const h = normalizeHost(host);
   return h !== "" && h === waitlistHost(env);
 }
@@ -101,7 +106,7 @@ export function previewPasswordMatches(
   supplied: string | null | undefined,
   env: PrelaunchEnv
 ): boolean {
-  const expected = (env.PREVIEW_PASSWORD ?? "").trim();
+  const expected = envString(env?.PREVIEW_PASSWORD).trim();
   if (!expected || !supplied) return false;
   if (supplied.length !== expected.length) return false;
   let diff = 0;
@@ -121,7 +126,7 @@ export function waitlistUrl(env: PrelaunchEnv): string {
  * and may be indexed. Main-domain requests are never indexable pre-launch.
  */
 export function isIndexableWaitlistRequest(
-  host: string | null | undefined,
+  host: unknown,
   env: PrelaunchEnv
 ): boolean {
   return prelaunchEnabled(env) && isWaitlistHost(host, env);

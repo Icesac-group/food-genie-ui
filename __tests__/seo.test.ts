@@ -80,3 +80,22 @@ describe("structured data honesty", () => {
     expect(faq.mainEntity[0].acceptedAnswer.text.length).toBeGreaterThan(10);
   });
 });
+
+describe("prerender regression: Next props object / non-string env", () => {
+  it("sitemap/robots called with a props object do not crash", async () => {
+    process.env.PRELAUNCH_MODE = "true";
+    // Next.js invokes sitemap()/robots() with a props object during
+    // static generation; treating it as a host string crashed with
+    // "(a ?? '').trim is not a function".
+    await expect(sitemap({ id: Promise.resolve("0") } as never)).resolves.toEqual([]);
+    await expect(robots({} as never)).resolves.toEqual({
+      rules: { userAgent: "*", disallow: "/" },
+    });
+  });
+
+  it("boolean PRELAUNCH_MODE is coerced, not crashed on", async () => {
+    (process.env as Record<string, unknown>).PRELAUNCH_MODE = true;
+    expect(isPrelaunch()).toBe(true);
+    await expect(sitemap({} as never)).resolves.toEqual([]);
+  });
+});
