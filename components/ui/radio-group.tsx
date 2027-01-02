@@ -33,6 +33,7 @@ function RadioGroupItem({
         "data-[state=checked]:border-[#FF7C36] data-[state=checked]:bg-white",
         className
       )}
+      style={{ width: 20, height: 20, minHeight: 0, minWidth: 0, padding: 0, flexShrink: 0 }}
       {...props}
     >
       <RadioGroupPrimitive.Indicator

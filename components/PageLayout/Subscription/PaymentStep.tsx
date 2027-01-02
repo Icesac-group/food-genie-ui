@@ -10,6 +10,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { placeOrder } from "@/lib/checkout";
 import SquarePaymentSection, { SquarePaymentHandle } from "@/components/payments/SquarePaymentSection";
+import { formatFirstDeliveryDate } from "@/lib/delivery-date";
 
 const PaymentStep = () => {
   const router = useRouter();
@@ -21,6 +22,7 @@ const PaymentStep = () => {
   const getOrderTotal = useSubscriptionStore((s) => s.getOrderTotal);
   const getMealsCount = useSubscriptionStore((s) => s.getMealsCount);
   const deliveryAddress = useSubscriptionStore((s) => s.deliveryAddress);
+  const selectedWeek = useSubscriptionStore((s) => s.selectedWeek);
   const [placing, setPlacing] = useState(false);
   const fulfillmentMethod = useSubscriptionStore((s) => s.fulfillmentMethod);
   const selectedPickupLocationId = useSubscriptionStore((s) => s.selectedPickupLocationId);
@@ -39,13 +41,6 @@ const PaymentStep = () => {
   const feeIsFree = isPickup || isFreeDeliveryFn(mealsCount);
   const selectedPickup = pickupLocations.find((l) => l.id === selectedPickupLocationId);
 
-  const getFirstDeliveryDate = () => {
-    const today = new Date();
-    const daysUntilMonday = (8 - today.getDay()) % 7 || 7;
-    const next = new Date(today);
-    next.setDate(today.getDate() + daysUntilMonday);
-    return next.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
-  };
 
   const handleCompletePayment = async () => {
     setPlacing(true);
@@ -214,7 +209,7 @@ const PaymentStep = () => {
               <div className="space-y-2">
                 <div className="flex justify-between">
                   <span className="font-campton text-[#868686] text-xs">First delivery</span>
-                  <span className="font-campton text-[#222021] text-xs font-medium">{getFirstDeliveryDate()}</span>
+                  <span className="font-campton text-[#222021] text-xs font-medium">{formatFirstDeliveryDate(selectedWeek)}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="font-campton text-[#868686] text-xs">Billing</span>
