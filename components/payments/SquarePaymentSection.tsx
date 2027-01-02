@@ -6,7 +6,7 @@ import { Lock, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { getAccessToken } from "@/lib/api/http";
 import { listSavedCards, deleteSavedCard, SavedCardInfo } from "@/lib/api/payments";
-import { squareConfig } from "@/lib/square-config";
+import { squareConfig, squarePostalHint } from "@/lib/square-config";
 
 export interface SquarePaymentChoice {
   sourceId?: string;
@@ -180,6 +180,7 @@ const SquarePaymentSection = forwardRef<SquarePaymentHandle, { idPrefix?: string
                 <p className="font-campton text-xs text-[#868686] mt-1">Loading secure card form…</p>
               )}
               {loadError && <p className="font-campton text-xs text-red-500 mt-1">{loadError}</p>}
+              <p className="font-campton text-xs text-[#868686] mt-1">{squarePostalHint(IS_PROD)}</p>
             </div>
             <label className="flex items-start gap-2 cursor-pointer">
               <input type="checkbox" checked={saveCard} onChange={(e) => setSaveCard(e.target.checked)}

@@ -75,3 +75,16 @@ export const squareConfig = resolveSquareConfig({
   NEXT_PUBLIC_SQUARE_LOCATION_ID: process.env.NEXT_PUBLIC_SQUARE_LOCATION_ID,
   NEXT_PUBLIC_SQUARE_ENVIRONMENT: process.env.NEXT_PUBLIC_SQUARE_ENVIRONMENT,
 });
+
+/**
+ * Square's card form decides ZIP vs postal code from the card's issuing
+ * country; there is no countryCode/locale option to force it, and the
+ * sandbox always shows a US ZIP field because its test cards are US.
+ * In production a Canadian-issued card gets a Canadian postal-code field.
+ * Surface that so testers/customers are not confused by the 5-digit field.
+ */
+export function squarePostalHint(isProd: boolean): string {
+  return isProd
+    ? "The postal code field follows your card's issuing country, so Canadian cards accept a Canadian postal code (for example L7R 1Z2)."
+    : "Test mode: Square's test cards are US cards, so the form asks for a 5-digit ZIP. Enter 94103 (required to test saving a card). Real Canadian cards will show a Canadian postal code field in production.";
+}
