@@ -3,8 +3,10 @@ import React from "react";
 import Image from "next/image";
 import { images } from "@/public/images/images";
 import { Button } from "@/components/ui/button";
-import { CheckCircle2, Leaf, ChefHat, BadgeCheck } from "lucide-react";
+import { BadgeCheck, MapPin } from "lucide-react";
 import { useRouter } from "next/navigation";
+import WaitlistForm from "@/components/PageLayout/Home/WaitlistForm";
+import MealCarousel from "@/components/PageLayout/Home/MealCarousel";
 
 const Hero = () => {
   const { homeHero } = images();
@@ -26,7 +28,7 @@ const Hero = () => {
   ];
 
   return (
-    <section className="relative w-full h-[600px] lg:h-[580px] overflow-hidden">
+    <section className="relative w-full min-h-[600px] lg:min-h-[640px] overflow-hidden">
       {/* Background Image */}
       <div className="absolute inset-0 z-0">
         <Image
@@ -56,9 +58,16 @@ const Hero = () => {
       </div>
 
       {/* Content */}
-      <div className="relative z-10 h-full flex items-center">
+      <div className="relative z-10 flex items-center py-14 lg:py-16">
         <div className="container mx-auto px-5 md:px-[97px]">
+         <div className="grid lg:grid-cols-[minmax(0,1fr)_448px] gap-10 lg:gap-14 items-center">
           <div className="max-w-3xl">
+            {/* Launch banner */}
+            <p className="inline-flex items-center gap-1.5 rounded-full bg-[#FF7C36] text-white font-campton text-xs md:text-sm font-semibold px-3.5 py-1.5 mb-4">
+              <MapPin className="w-4 h-4" />
+              Launching this spring in Toronto
+            </p>
+
             {/* Taste Home */}
             <h2 className="font-calligraffitti text-[#FF7C36] text-xl md:text-[26px] mb-1">
               Taste Home
@@ -83,15 +92,16 @@ const Hero = () => {
               Pay only for the meals you choose.
             </p>
 
-            {/* Buttons */}
+            {/* Waitlist */}
+            <p className="font-campton text-white text-sm md:text-base font-semibold mb-3">
+              Join the waitlist and we&apos;ll email you the moment we open.
+            </p>
+            <div className="mb-6">
+              <WaitlistForm placement="hero" tone="dark" />
+            </div>
+
+            {/* Secondary: preview the menu while you wait */}
             <div className="flex flex-wrap gap-4 mb-8">
-              <Button
-                onClick={() => router.push("/subscribe")}
-                className="bg-[#FF7C36] hover:bg-[#FF6B1F] text-white font-campton px-4 py-3  text-base rounded-lg"
-                size="lg"
-              >
-                Build Your Week
-              </Button>
               <Button
                 onClick={() => router.push("/meals")}
                 variant="outline"
@@ -115,6 +125,10 @@ const Hero = () => {
               ))}
             </div>
           </div>
+
+          {/* Meal carousel, as in the original launch popup */}
+          <MealCarousel />
+         </div>
         </div>
       </div>
     </section>
