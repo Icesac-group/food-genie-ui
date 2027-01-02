@@ -6,6 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { images } from "@/public/images/images";
 import { Instagram, Facebook } from "lucide-react";
+import { SmileMark } from "@/components/globals/BrandMarks";
 import { FaTiktok } from "react-icons/fa";
 import { RiTwitterXFill } from "react-icons/ri";
 
@@ -92,8 +93,9 @@ const Footer = ({ waitlistCta = "form" }: { waitlistCta?: "form" | "modal" }) =>
                 alt="FoodGenie"
                 width={150}
                 height={50}
-                className="mb-6"
+                className="mb-3"
               />
+              <SmileMark className="mb-6 h-7 w-20 text-[#FF7C36]" />
               <p className="font-campton text-white/70 text-sm leading-relaxed mb-6">
                 Get set for your new routine with chef-prepared Nigerian meals,
                 ready when you are.
@@ -180,8 +182,9 @@ const Footer = ({ waitlistCta = "form" }: { waitlistCta?: "form" | "modal" }) =>
                 alt="FoodGenie"
                 width={120}
                 height={40}
-                className="mb-4"
+                className="mb-2"
               />
+              <SmileMark className="mb-4 h-6 w-16 text-[#FF7C36]" />
               <p className="font-campton text-white/70 text-sm leading-relaxed">
                 Get set for your new routine with chef-prepared Nigerian meals,
                 ready when you are.

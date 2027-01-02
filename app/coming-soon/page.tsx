@@ -4,6 +4,9 @@ import MealStripCarousel from "@/components/PageLayout/Home/MealStripCarousel";
 import WaitlistModalButton from "@/components/PageLayout/Home/WaitlistModal";
 import FAQ from "@/components/globals/Faq";
 import Footer from "@/components/globals/Footer";
+import Image from "next/image";
+import { SmileMark, SparkleMark } from "@/components/globals/BrandMarks";
+import { images } from "@/public/images/images";
 import { faqJsonLd, waitlistMetadata } from "@/lib/seo";
 
 // Indexable pre-launch (approved Jan 1 2027): canonical points at the
@@ -59,7 +62,7 @@ const promise = [
   "Authentic Nigerian recipes, cooked from scratch",
   "Fresh preparation twice a week, never sitting around",
   "Minimum of 3 meals a week, so your week is covered",
-  "Transparent pricing, no hidden fees",
+  "Each meal priced individually, no hidden fees",
 ];
 
 const anchors = [
@@ -80,6 +83,7 @@ const anchors = [
  * Our Story, the exact FAQ div from the main site, and the main footer.
  */
 export default function ComingSoonPage() {
+  const { logo } = images();
   return (
     <main className="min-h-screen overflow-x-clip bg-[#FFF8EF]">
       <script
@@ -87,9 +91,21 @@ export default function ComingSoonPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd()) }}
       />
       <div className="mx-auto max-w-7xl px-4 pt-10 sm:px-8">
-        <p className="text-center font-recoleta text-3xl text-[#FF7C36]">FoodGenie</p>
-        <p className="mt-6 text-center font-campton text-sm font-semibold uppercase tracking-wide text-[#FF7C36]">
+        {/* Real stacked logo: sparkle o's, sparkle i, smile-with-tongue */}
+        <div className="flex justify-center">
+          <Image
+            src={logo}
+            alt="FoodGenie"
+            width={255}
+            height={241}
+            priority
+            className="h-auto w-32 sm:w-40"
+          />
+        </div>
+        <p className="mt-6 flex items-center justify-center gap-2 text-center font-campton text-sm font-semibold uppercase tracking-wide text-[#FF7C36]">
+          <SparkleMark className="h-3.5 w-3.5" />
           Launching this spring in Toronto
+          <SparkleMark className="h-3.5 w-3.5" />
         </p>
         <h1 className="mt-3 text-center font-recoleta text-4xl leading-tight text-[#222021] sm:text-5xl">
           Home-style Nigerian meals,
@@ -137,7 +153,8 @@ export default function ComingSoonPage() {
           the white band above is only behind the carousel area */}
       <section id="what-is-foodgenie" className="scroll-mt-10 bg-[#FFF8EF] py-16">
         <div className="mx-auto max-w-5xl px-4 sm:px-8">
-          <p className="text-center font-calligraffitti text-lg text-[#FF7C36]">
+          <div className="flex justify-center text-[#FF7C36]"><SmileMark className="h-7 w-20" /></div>
+          <p className="mt-3 text-center font-calligraffitti text-lg text-[#FF7C36]">
             Built for Us, By Us!
           </p>
           <h2 className="mt-2 text-center font-recoleta text-3xl leading-tight text-[#222021] sm:text-4xl">
@@ -175,7 +192,8 @@ export default function ComingSoonPage() {
       {/* How It Works — same steps as the main site page */}
       <section id="how-it-works" className="scroll-mt-10 py-16">
         <div className="mx-auto max-w-5xl px-4 sm:px-8">
-          <p className="text-center font-calligraffitti text-lg text-[#FF7C36]">
+          <div className="flex justify-center text-[#FF7C36]"><SmileMark className="h-7 w-20" /></div>
+          <p className="mt-3 text-center font-calligraffitti text-lg text-[#FF7C36]">
             Simple, Fresh, Home-Style
           </p>
           <h2 className="mt-2 text-center font-recoleta text-3xl leading-tight text-[#222021] sm:text-4xl">
@@ -204,7 +222,8 @@ export default function ComingSoonPage() {
       {/* Our Story — summary of the About Us page */}
       <section id="our-story" className="scroll-mt-10 bg-white py-16">
         <div className="mx-auto max-w-5xl px-4 sm:px-8">
-          <p className="text-center font-calligraffitti text-lg text-[#FF7C36]">Our Story</p>
+          <div className="flex justify-center text-[#FF7C36]"><SmileMark className="h-7 w-20" /></div>
+          <p className="mt-3 text-center font-calligraffitti text-lg text-[#FF7C36]">Our Story</p>
           <h2 className="mt-2 text-center font-recoleta text-3xl leading-tight text-[#222021] sm:text-4xl">
             Too busy to cook. Too far from home.
           </h2>
